@@ -22,6 +22,11 @@ export interface Highlights {
   targets: { at: string; capture: boolean }[];
   /** The squares of the last move, from and to. */
   lastMove?: [string, string];
+  /**
+   * Squares recent moves left that are still empty, drawn with a faint X: the last move's in a
+   * 2-player game, the last two moves' in a 3-player game (owner note, 28 Nov 2026).
+   */
+  vacated?: string[];
   /** Squares of the Kings in check. */
   check: string[];
   /** Squares of the side to move's pieces that the other side attacks (play aid). */

@@ -168,4 +168,23 @@ describe('the computer seats of a 3-seat room (S63)', () => {
       expect(loadSeat(store, 'K7RX2M', NOW)).toEqual({ seat: 'dark', token: TOKEN });
     }
   });
+
+  it('keeps the level chosen for each of them (owner note, 28 Nov 2026), and drops unknown ones', () => {
+    const store = memory();
+    saveSeat(
+      store,
+      'K7RX2M',
+      { seat: 'dark', token: TOKEN, computer: dragon, levels: { dragon: 'Hard' } },
+      NOW,
+    );
+    expect(loadSeat(store, 'K7RX2M', NOW)?.levels).toEqual({ dragon: 'Hard' });
+    const raw = JSON.parse(store.getItem(ONLINE_KEY)!);
+    raw.rooms.K7RX2M.levels = { dragon: 'Search', light: 'Easy', dark: 'Expert' };
+    store.setItem(ONLINE_KEY, JSON.stringify(raw));
+    // Search, as an earlier version named it, is Medium; light is not a computer seat here.
+    expect(loadSeat(store, 'K7RX2M', NOW)?.levels).toEqual({ dragon: 'Medium' });
+    raw.rooms.K7RX2M.levels = 'Hard';
+    store.setItem(ONLINE_KEY, JSON.stringify(raw));
+    expect(loadSeat(store, 'K7RX2M', NOW)?.levels).toBeUndefined();
+  });
 });

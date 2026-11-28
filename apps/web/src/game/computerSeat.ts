@@ -5,7 +5,7 @@
 // If this browser is away, the seat is away, and the room waits for it as for a person (D51).
 import { toNotation } from '@chess9s/engine';
 import { searchMove, type BotSearch } from './botClient';
-import { levelOf } from './bots';
+import { levelOf, type Level } from './bots';
 import { RoomConnection, type ClosedWhy, type SocketLike, type Status } from './connection';
 import { applyServer, canPlay, setConnection, startOnline, type Online } from './online';
 import type { ServerMessage } from '@chess9s/online/protocol';
@@ -17,6 +17,8 @@ export interface ComputerSeatDeps {
   code: string;
   seat: string;
   token: string;
+  /** The level chosen for this seat when the room was made; the seat's default level without one. */
+  level?: Level;
   open: () => SocketLike;
   probe: () => Promise<'gone' | 'ok'>;
   /** The seat's connection ended for good: another window holds it, the room is gone, or the app is out of date. */
@@ -107,7 +109,7 @@ export class ComputerSeat {
             this.sentFor = position;
           }
         },
-        levelOf(game, {}, this.deps.seat),
+        levelOf(game, this.deps.level ? { [this.deps.seat]: this.deps.level } : {}, this.deps.seat),
       );
     }, BOT_DELAY_MS);
   }

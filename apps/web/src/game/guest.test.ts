@@ -33,6 +33,19 @@ describe('guest play kept in the browser', () => {
     expect(back.game.turn).toBe(game.turn);
   });
 
+  it("keeps a 2-player game's side and level against the computer, and drops unknown ones", () => {
+    const store = memory();
+    saveGuest(store, { game: twoMoves(), mode: 'computer', side: 'light', level: 'Hard' });
+    const back = loadGuest(store, createRules(), ruleset)!;
+    expect(back.side).toBe('light');
+    expect(back.level).toBe('Hard');
+    const raw = JSON.parse(store.getItem('chess9s.guest')!);
+    store.setItem('chess9s.guest', JSON.stringify({ ...raw, side: 'gold', level: 'Expert' }));
+    const dropped = loadGuest(store, createRules(), ruleset)!;
+    expect(dropped.side).toBeUndefined();
+    expect(dropped.level).toBeUndefined();
+  });
+
   it('has nothing to load when nothing was saved or after clearing', () => {
     const store = memory();
     expect(loadGuest(store, createRules(), ruleset)).toBeNull();

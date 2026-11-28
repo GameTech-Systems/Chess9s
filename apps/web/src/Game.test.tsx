@@ -210,12 +210,27 @@ describe('play aids on the screen', () => {
 });
 
 describe('play aids, part 2', () => {
-  it('has a sound toggle (on), an elapsed display and a "?" rules button', () => {
+  it('has a sound toggle (on), an elapsed display, a Quick Start Guide and a "?" about the clock', () => {
     const html = render();
     expect(html).toMatch(/aria-pressed="true"[^>]*>Sound/);
     expect(html).toMatch(/aria-label="Elapsed time"[^>]*>0:00</);
-    expect(html).toMatch(/<button[^>]*aria-label="Rules"[^>]*>\?<\/button>/);
+    expect(html).toMatch(/<button[^>]*class="guide"[^>]*>Quick Start Guide<\/button>/);
+    expect(html).toMatch(
+      /<button[^>]*aria-label="About the clock"[^>]*aria-expanded="false"[^>]*>\?<\/button>/,
+    );
+    // The clock's explanation waits behind its "?".
+    expect(html).not.toContain('Normally a player whose time runs out');
     expect(html).not.toContain('role="dialog"');
+  });
+
+  it('names the board view group Display perspective, Dark first', () => {
+    expect(render()).toMatch(
+      /aria-label="Display perspective"><button[^>]*>Dark<\/button><button[^>]*>Light</,
+    );
+  });
+
+  it('offers Show only only once a timed control is chosen', () => {
+    expect(render()).not.toContain('>Show only<');
   });
 
   it('the rules screen names the ruleset and what is not built', async () => {
@@ -269,5 +284,68 @@ describe('computer opponent and guest play', () => {
     const html = renderToStaticMarkup(<Game store={store} />);
     expect(html).toMatch(/aria-pressed="true"[^>]*>Computer</);
     expect(html).toContain(game.moves[0]!.notation);
+  });
+});
+
+describe('2-player games against the computer (owner note, 28 Nov 2026)', () => {
+  const memory = () => {
+    const items = new Map<string, string>();
+    return {
+      getItem: (k: string) => items.get(k) ?? null,
+      setItem: (k: string, v: string) => void items.set(k, v),
+      removeItem: (k: string) => void items.delete(k),
+    };
+  };
+  const saved = (extra: Record<string, unknown> = {}) => {
+    const store = memory();
+    saveGuest(store, { game: newModel().game, mode: 'computer', ...extra } as Parameters<
+      typeof saveGuest
+    >[1]);
+    return renderToStaticMarkup(<Game store={store} ruleset={ruleset} />);
+  };
+  const group = (html: string, name: string) =>
+    html.match(new RegExp(`aria-label="${name}">(.*?)</div>`))?.[1] ?? '';
+
+  it('starts the person on Dark, the side that moves first, at Medium, with no Start to press', () => {
+    const html = saved();
+    expect(group(html, 'Play as')).toMatch(/aria-pressed="true"[^>]*>Dark</);
+    expect(group(html, 'Play as')).toMatch(/aria-pressed="false"[^>]*>Light</);
+    expect(group(html, 'Computer level')).toMatch(/aria-pressed="true"[^>]*>Medium</);
+    for (const level of ['Random', 'Easy', 'Hard']) {
+      expect(group(html, 'Computer level')).toMatch(
+        new RegExp(`aria-pressed="false"[^>]*>${level}<`),
+      );
+    }
+    expect(html).toContain(
+      'Computer levels: Random plays any legal move; Easy looks one move ahead',
+    );
+    expect(html).not.toContain('The computer moves first.');
+    expect(html).not.toContain('is thinking');
+    // The board shows the person's side.
+    expect(group(html, 'Display perspective')).toMatch(/aria-pressed="true"[^>]*>Dark</);
+  });
+
+  it('keeps the side and level chosen; on Light the computer waits for Start to move first', () => {
+    const html = saved({ side: 'light', level: 'Hard' });
+    expect(group(html, 'Play as')).toMatch(/aria-pressed="true"[^>]*>Light</);
+    expect(group(html, 'Computer level')).toMatch(/aria-pressed="true"[^>]*>Hard</);
+    expect(html).toContain('The computer moves first. It waits so you can change the settings');
+    expect(html).toMatch(/>Start<\/button>/);
+    // It is not thinking yet: it waits for Start.
+    expect(html).not.toContain('is thinking');
+    expect(group(html, 'Display perspective')).toMatch(/aria-pressed="true"[^>]*>Light</);
+  });
+
+  it('says the computer is thinking once it has the move', () => {
+    let { game } = newModel();
+    game = playMove(game, game.legal[0]!);
+    const html = saved({ game });
+    expect(html).toMatch(/role="status"[^>]*>Computer is thinking…</);
+  });
+
+  it('offers no side or level in hot-seat play', () => {
+    const html = render();
+    expect(html).not.toContain('aria-label="Play as"');
+    expect(html).not.toContain('aria-label="Computer level"');
   });
 });

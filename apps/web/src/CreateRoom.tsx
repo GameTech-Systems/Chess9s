@@ -5,11 +5,15 @@ import { RoomRulesetCard } from './RoomRulesetCard';
 import { createMessage, createRoom, type Fetch } from './game/api';
 import type { Store } from './game/guest';
 import { saveSeat } from './game/onlineStore';
+import { LEVELS, type Level } from './game/bots';
 import type { RulesetInfo } from './game/rules';
 import { chooseSeat, sidesOf, toggleComputer } from './game/roomSetup';
 import { SHOW_ONLY_HELP } from './game/clockText';
 import { controlById, timeControls } from './game/timeControls';
 import { ONLINE_ONLY_TEXT, useOnline } from './offline/online';
+
+/** The Dragon's seat in a 3-seat room (roomSetup's sides). */
+const DRAGON = 'dragon';
 
 const title = (id: string) => id.charAt(0).toUpperCase() + id.slice(1);
 
@@ -43,6 +47,8 @@ export function CreateRoom({
   const connected = online ?? live;
   const [seat, setSeat] = useState<SeatChoice>(RANDOM_SEAT);
   const [computer, setComputer] = useState<string[]>([]);
+  // A level for each computer seat (owner note, 28 Nov 2026): kept in this browser, which plays them.
+  const [levels, setLevels] = useState<Record<string, Level>>({});
   const [control, setControl] = useState(timeControls.default);
   const [showOnly, setShowOnly] = useState(false);
   const clocked = isClocked(controlById(control)!);
@@ -50,6 +56,8 @@ export function CreateRoom({
   const three = ruleset.players === 3;
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  /** A computer seat's level: as chosen, else its default (Easy for the Dragon, Medium otherwise, as levelOf). */
+  const levelFor = (side: string): Level => levels[side] ?? (side === DRAGON ? 'Easy' : 'Medium');
   const create = async () => {
     setBusy(true);
     setProblem(null);
@@ -62,7 +70,12 @@ export function CreateRoom({
     saveSeat(store, made.snapshot.code, {
       seat: made.snapshot.seat,
       token: made.snapshot.token,
-      ...(made.snapshot.computerTokens && { computer: made.snapshot.computerTokens }),
+      ...(made.snapshot.computerTokens && {
+        computer: made.snapshot.computerTokens,
+        levels: Object.fromEntries(
+          Object.keys(made.snapshot.computerTokens).map((side) => [side, levelFor(side)]),
+        ),
+      }),
     });
     onCreated(made.snapshot.code);
   };
@@ -116,6 +129,26 @@ export function CreateRoom({
           </div>
         )}
       </div>
+      {three &&
+        computer.map((side) => (
+          <div key={side} className="seatpick-group">
+            <span className="seatpick-label" aria-hidden="true">
+              {title(side)} computer level
+            </span>
+            <div className="segmented" role="group" aria-label={`${title(side)} computer level`}>
+              {LEVELS.map((level) => (
+                <button
+                  key={level}
+                  type="button"
+                  aria-pressed={levelFor(side) === level}
+                  onClick={() => setLevels((l) => ({ ...l, [side]: level }))}
+                >
+                  {level}
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
       <p className="facts small">
         {seat === RANDOM_SEAT
           ? 'Your seat is drawn at random when the room is made. '
@@ -139,16 +172,14 @@ export function CreateRoom({
             ))}
           </select>
         </label>
-        <div className="segmented">
-          <button
-            type="button"
-            aria-pressed={showOnly && clocked}
-            disabled={!clocked}
-            onClick={() => setShowOnly((v) => !v)}
-          >
-            Show only
-          </button>
-        </div>
+        {/* Show only needs a timed control, so it is offered only with one. */}
+        {clocked && (
+          <div className="segmented">
+            <button type="button" aria-pressed={showOnly} onClick={() => setShowOnly((v) => !v)}>
+              Show only
+            </button>
+          </div>
+        )}
       </div>
       <p className="facts small">
         The room keeps the clocks, and they keep running while a player is away. {SHOW_ONLY_HELP}

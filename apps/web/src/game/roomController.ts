@@ -29,6 +29,7 @@ import {
   type JoinProblemKind,
   type Online,
 } from './online';
+import type { Level } from './bots';
 import { forgetSeat, loadSeat, saveSeat } from './onlineStore';
 import { findRuleset } from './rules';
 import { toggleDanger, toggleMoves } from './session';
@@ -63,6 +64,8 @@ export class RoomController {
   private token: string | undefined;
   /** 3-seat rooms made here with computer seats: their tokens, and the seats now being played. */
   private computerTokens: Record<string, string> = {};
+  /** The levels chosen for those seats when the room was made; the default level otherwise. */
+  private computerLevels: Record<string, Level> = {};
   private computerSeats: ComputerSeat[] = [];
   private computerStarted = false;
 
@@ -94,6 +97,7 @@ export class RoomController {
     if (saved) {
       this.token = saved.token;
       this.computerTokens = saved.computer ?? {};
+      this.computerLevels = saved.levels ?? {};
       return this.connect();
     }
     const peek = await fetchRoom(this.deps.fetch, code);
@@ -135,6 +139,7 @@ export class RoomController {
         code,
         seat,
         token,
+        ...(this.computerLevels[seat] && { level: this.computerLevels[seat] }),
         open: this.deps.open,
         probe: async () => {
           const peek = await fetchRoom(this.deps.fetch, code);
@@ -178,6 +183,7 @@ export class RoomController {
   private forget(): void {
     this.token = undefined;
     this.computerTokens = {};
+    this.computerLevels = {};
     this.stopComputerSeats();
     forgetSeat(this.deps.store, this.deps.code);
   }

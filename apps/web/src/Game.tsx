@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useConfirmFocus } from './confirmFocus';
 import { deadline, unbuiltFeatures } from '@chess9s/engine';
 import { RulesScreen } from './Rules';
@@ -10,13 +10,15 @@ import { clockSeats, controlText, SHOW_ONLY_HELP } from './game/clockText';
 import { controlById, hotSeatControls, timeControls } from './game/timeControls';
 import { searchMove, type BotSearch } from './game/botClient';
 import {
-  LEVELS_3P,
+  DEFAULT_LEVEL_2P,
+  LEVELS,
+  LEVEL_HELP,
   canToggleBot,
   followSeat,
   levelOf,
   toggleBot,
   undoForHuman,
-  type Level3,
+  type Level,
 } from './game/bots';
 import { clearGuest, loadGuest, saveGuest, type Mode, type Store } from './game/guest';
 import { openRecord, saveRecordFile, type Opened } from './game/record';
@@ -65,13 +67,17 @@ import {
 
 type View = 'light' | 'dark' | 'dragon' | 'follow';
 const VIEWS: { id: View; label: string; players: 2 | 3 }[] = [
-  { id: 'light', label: 'Light', players: 2 },
+  // Dark first: it makes the first move.
   { id: 'dark', label: 'Dark', players: 2 },
+  { id: 'light', label: 'Light', players: 2 },
   { id: 'dragon', label: 'Dragon', players: 3 },
   { id: 'follow', label: 'Follow turn', players: 2 },
 ];
 
 const pretty = (id: string) => id.replace(/-/g, ' ');
+
+/** "Computer levels: Random plays any legal move; Easy looks one move ahead; …". */
+const levelHelp = `Computer levels: ${LEVELS.map((l) => `${l} ${l === 'Random' ? 'plays ' : ''}${LEVEL_HELP[l]}`).join('; ')}.`;
 const title = (id: string) => id.charAt(0).toUpperCase() + id.slice(1);
 
 /** Lost piece types with counts: "pawn ×3, rook". */
@@ -79,6 +85,31 @@ function lostLine(pieces: string[]): string {
   const counts = new Map<string, number>();
   for (const id of pieces) counts.set(id, (counts.get(id) ?? 0) + 1);
   return [...counts].map(([id, n]) => (n > 1 ? `${pretty(id)} ×${n}` : pretty(id))).join(', ');
+}
+
+/**
+ * Shown when the computer has the next move of a game with no moves yet: at the start, or after
+ * Undo takes the game back there. It waits so the time control and the settings can still change.
+ */
+export const START_TEXT =
+  'The computer moves first. It waits so you can change the settings: press Start when you are ready.';
+
+/** While the computer looks for its move (Hard can take a few seconds on a phone). */
+export const thinkingText = (seat?: string): string =>
+  seat ? `Computer (${seat}) is thinking…` : 'Computer is thinking…';
+
+/** A group of buttons with its name shown above it; the name is the group's accessible name too. */
+function Labeled({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="labeled">
+      <span className="labeled-name" aria-hidden="true">
+        {label}
+      </span>
+      <div className="segmented" role="group" aria-label={label}>
+        {children}
+      </div>
+    </div>
+  );
 }
 
 function browserStore(): Store | null {
@@ -135,11 +166,22 @@ export function Game({
   const [mode, setMode] = useState<Mode>(saved?.mode ?? 'hot-seat');
   // 3-player games: the computer plays the seats in `bots` (S58), each at its level (S62).
   const [bots, setBots] = useState<string[]>(saved?.bots ?? []);
-  const [levels, setLevels] = useState<Record<string, Level3>>(saved?.levels ?? {});
-  // 3-player games turn the board to the side to move (each seat's view, D34); 2-player games
-  // start on Light's view.
+  const [levels, setLevels] = useState<Record<string, Level>>(saved?.levels ?? {});
   const three = rules.players === 3;
-  const [view, setView] = useState<View>(three ? 'follow' : 'light');
+  // 2-player games against the computer (owner note, 28 Nov 2026): the person picks a side, the
+  // side that moves first by default, and the computer's level. New game switches sides.
+  const [side, setSide] = useState<string>(() =>
+    saved?.side && model.game.order.includes(saved.side) ? saved.side : model.game.order[0]!,
+  );
+  const [level, setLevel] = useState<Level>(saved?.level ?? DEFAULT_LEVEL_2P);
+  // 3-player games turn the board to the side to move (each seat's view, D34); 2-player games
+  // start on Light's view, or the person's side against the computer.
+  const [view, setView] = useState<View>(
+    three ? 'follow' : saved?.mode === 'computer' ? (side as View) : 'light',
+  );
+  // When the computer has the first move of a new game, it waits for Start, so the person can
+  // still pick the time control and the other settings.
+  const [startPressed, setStarted] = useState(false);
   const { game, promoting, choosing } = model;
   const over = game.result.status !== 'ongoing';
   const card = three ? resultCard(game) : null;
@@ -160,19 +202,27 @@ export function Game({
   const [spent, setSpent] = useState<Record<string, number>>({});
   const started = useRef(Date.now());
   const moveCount = useRef(game.moves.length);
-  // Against the computer, the player has the side that moves first (2 players; S58 adds the
-  // computer to 3-player games).
-  const botSide = !three && mode === 'computer' ? game.order[1] : undefined;
+  // Against the computer (2 players), the computer has the side the person did not pick; S58
+  // adds the computer to 3-player games.
+  const botSide = !three && mode === 'computer' ? game.order.find((s) => s !== side) : undefined;
   // A clock (S65): the Pause button stops it, and with it the computer and the board.
   const { timed } = model;
   const paused = isPaused(model);
-  const botTurn =
+  const begun = game.moves.length > 0 || game.resignations.length > 0;
+  const botToMove =
     (botSide !== undefined ? game.turn === botSide : three && bots.includes(game.turn)) &&
     !over &&
     !paused;
+  // The computer's opening move waits for Start.
+  const holding = botToMove && !begun && !startPressed;
+  const botTurn = botToMove && !holding;
   const [now, setNow] = useState(() => Date.now());
   const clocks = clockLines(model, now);
-  const begun = game.moves.length > 0 || game.resignations.length > 0;
+  const [clockHelp, setClockHelp] = useState(false);
+  const pickSide = (s: string) => {
+    setSide(s);
+    if (view !== 'follow') setView(s as View);
+  };
   useEffect(() => {
     if (!botTurn) return;
     let search: BotSearch | undefined;
@@ -181,32 +231,33 @@ export function Game({
       search = searchMove(
         game,
         (move) => setModel((m) => (move && m.game === game ? playFor(m, move) : m)),
-        three ? levelOf(game, levels, game.turn) : undefined,
+        three ? levelOf(game, levels, game.turn) : level,
       );
     }, BOT_DELAY_MS);
     return () => {
       clearTimeout(id);
       search?.cancel();
     };
-  }, [botTurn, game, levels]);
+  }, [botTurn, game, levels, level]);
   const inProgress = gameInProgress(game);
   useEffect(() => {
     onBusy?.(inProgress);
   }, [inProgress]);
   useEffect(() => () => onBusy?.(false), []);
   // Keep the game in the browser, with its clock: it comes back paused.
-  const latest = useRef({ game, mode, bots, levels, timed });
-  latest.current = { game, mode, bots, levels, timed };
+  const kept = { game, mode, bots, levels, ...(!three && { side, level }) };
+  const latest = useRef({ ...kept, timed });
+  latest.current = { ...kept, timed };
   useEffect(() => {
-    if (store) saveGuest(store, { game, mode, bots, levels, ...(timed && { timed }) });
+    if (store) saveGuest(store, { ...kept, ...(timed && { timed }) });
     // A resignation is not a move, so the game itself is the sign that something changed.
-  }, [game, mode, bots, levels, timed]);
+  }, [game, mode, bots, levels, side, level, timed]);
   // Leaving the page keeps the time the running seat has used.
   useEffect(() => {
     if (!store || typeof window === 'undefined') return;
     const keep = () => {
-      const { game: g, mode: md, bots: b, levels: l, timed: t } = latest.current;
-      saveGuest(store, { game: g, mode: md, bots: b, levels: l, ...(t && { timed: t }) });
+      const { timed: t, ...rest } = latest.current;
+      saveGuest(store, { ...rest, ...(t && { timed: t }) });
     };
     const hidden = () => document.visibilityState === 'hidden' && keep();
     window.addEventListener('pagehide', keep);
@@ -256,6 +307,9 @@ export function Game({
     // The time control chosen stays for the next game; its clock starts now.
     const fresh = newModel(rules, ruleset);
     setModel(timed ? startTimed(fresh, timed.control, timed.showOnly) : fresh);
+    setStarted(false);
+    // A rematch against the computer: the person takes the other side.
+    if (botSide !== undefined) pickSide(botSide);
   };
   // Undo takes back the computer's reply too, so it is the player's turn again.
   const undoMove = () =>
@@ -332,6 +386,25 @@ export function Game({
         >
           {statusLine(game)}
         </p>
+
+        {holding && (
+          <div className="promotion" role="group" aria-label="Start">
+            <span>{START_TEXT}</span>
+            <button type="button" onClick={() => setStarted(true)}>
+              Start
+            </button>
+          </div>
+        )}
+
+        {botTurn && (
+          <p className="facts notice thinking" role="status">
+            {thinkingText(three ? title(game.turn) : undefined)}
+          </p>
+        )}
+
+        <button type="button" className="guide" onClick={() => setShowRules(true)}>
+          Quick Start Guide
+        </button>
 
         {three && (
           <ul className="seats" aria-label="Seats">
@@ -445,12 +518,19 @@ export function Game({
           <button
             type="button"
             className="help"
-            aria-label="Rules"
-            onClick={() => setShowRules(true)}
+            aria-label="About the clock"
+            aria-expanded={clockHelp}
+            aria-controls="clock-help"
+            onClick={() => setClockHelp((v) => !v)}
           >
             ?
           </button>
         </p>
+        {clockHelp && (
+          <p id="clock-help" className="facts small clock-help">
+            {SHOW_ONLY_HELP}
+          </p>
+        )}
 
         {!begun && !over ? (
           <>
@@ -473,20 +553,19 @@ export function Game({
                   ))}
                 </select>
               </label>
-              <div className="segmented">
-                <button
-                  type="button"
-                  aria-pressed={timed?.showOnly ?? false}
-                  disabled={!timed}
-                  onClick={() =>
-                    timed && setModel((m) => startTimed(m, timed.control, !timed.showOnly))
-                  }
-                >
-                  Show only
-                </button>
-              </div>
+              {/* Show only needs a timed control, so it is offered only with one. */}
+              {timed && (
+                <div className="segmented">
+                  <button
+                    type="button"
+                    aria-pressed={timed.showOnly}
+                    onClick={() => setModel((m) => startTimed(m, timed.control, !timed.showOnly))}
+                  >
+                    Show only
+                  </button>
+                </div>
+              )}
             </div>
-            <p className="facts small">{SHOW_ONLY_HELP}</p>
           </>
         ) : (
           timed && (
@@ -567,20 +646,57 @@ export function Game({
         {!three && (
           <div className="segmented" role="group" aria-label="Opponent">
             {(['hot-seat', 'computer'] as const).map((id) => (
-              <button key={id} type="button" aria-pressed={mode === id} onClick={() => setMode(id)}>
+              <button
+                key={id}
+                type="button"
+                aria-pressed={mode === id}
+                onClick={() => {
+                  setMode(id);
+                  if (id === 'computer' && view !== 'follow') setView(side as View);
+                }}
+              >
                 {id === 'computer' ? 'Computer' : 'Hot-seat'}
               </button>
             ))}
           </div>
         )}
 
+        {!three && mode === 'computer' && (
+          <>
+            {!begun && (
+              <Labeled label="Play as">
+                {game.order.map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    aria-pressed={side === s}
+                    onClick={() => pickSide(s)}
+                  >
+                    {title(s)}
+                  </button>
+                ))}
+              </Labeled>
+            )}
+            <Labeled label="Computer level">
+              {LEVELS.map((l) => (
+                <button
+                  key={l}
+                  type="button"
+                  aria-pressed={level === l}
+                  onClick={() => setLevel(l)}
+                >
+                  {l}
+                </button>
+              ))}
+            </Labeled>
+            <p className="facts small">{levelHelp}</p>
+          </>
+        )}
+
         {three && (
           <>
-            <p className="facts">
-              Computer levels: <strong>Greedy</strong> takes the best move without looking ahead;{' '}
-              <strong>Search</strong> looks ahead, as the 2-player computer does.
-            </p>
-            <div className="segmented" role="group" aria-label="Computer seats">
+            <p className="facts small">{levelHelp}</p>
+            <Labeled label="Computer plays as">
               {game.order.map((side) => (
                 <button
                   key={side}
@@ -592,18 +708,12 @@ export function Game({
                   {title(side)}
                 </button>
               ))}
-            </div>
+            </Labeled>
             {game.order
               .filter((side) => bots.includes(side))
               .map((side) => (
-                <div
-                  key={side}
-                  className="segmented"
-                  role="group"
-                  aria-label={`${title(side)} computer level`}
-                >
-                  <span className="segmented-label">{title(side)}:</span>
-                  {LEVELS_3P.map((level) => (
+                <Labeled key={side} label={`${title(side)} computer level`}>
+                  {LEVELS.map((level) => (
                     <button
                       key={level}
                       type="button"
@@ -613,12 +723,12 @@ export function Game({
                       {level}
                     </button>
                   ))}
-                </div>
+                </Labeled>
               ))}
           </>
         )}
 
-        <div className="segmented" role="group" aria-label="Board view">
+        <Labeled label="Display perspective">
           {VIEWS.filter((v) => (three ? true : v.players === 2)).map((v) => (
             <button
               key={v.id}
@@ -629,7 +739,7 @@ export function Game({
               {v.label}
             </button>
           ))}
-        </div>
+        </Labeled>
 
         <div className="segmented" role="group" aria-label="Play aids">
           <button
@@ -729,6 +839,7 @@ export function Game({
       </aside>
       {showRules && (
         <RulesScreen
+          heading="Quick Start Guide"
           ruleset={ruleset}
           missing={missing.map((f) => f.label)}
           onClose={() => setShowRules(false)}

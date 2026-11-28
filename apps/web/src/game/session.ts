@@ -386,6 +386,22 @@ function exposedKings(game: GameState): string[] {
     .sort();
 }
 
+/** Recent moves the board marks with a faint X where they came from: one per seat but the mover's. */
+const VACATED_MOVES = { 2: 1, 3: 2 } as const;
+
+/**
+ * The squares the most recent moves left (the last move in a 2-player game, the last two in a
+ * 3-player game), newest first, without any square a piece now stands on.
+ */
+export function vacatedSquares(game: GameState): string[] {
+  const n = VACATED_MOVES[game.rules.players];
+  const from = game.moves
+    .slice(-n)
+    .reverse()
+    .map((m) => m.from);
+  return [...new Set(from)].filter((at) => game.position[at] === undefined);
+}
+
 /** What the board shows besides the pieces. */
 export function highlights(model: Model): Highlights {
   const { game, selected, showMoves, showDanger } = model;
@@ -400,6 +416,7 @@ export function highlights(model: Model): Highlights {
           )
         : [],
     ...(last && { lastMove: [last.from, last.to] as [string, string] }),
+    ...(last && { vacated: vacatedSquares(game) }),
     check: game.inCheck ? royalSquares(game, game.turn) : [],
     danger: showDanger && ongoing ? endangered(game) : [],
     exposed: showDanger && ongoing ? exposedKings(game) : [],

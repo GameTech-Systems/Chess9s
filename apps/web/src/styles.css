@@ -156,6 +156,25 @@ body {
   outline-offset: -2px;
 }
 
+/* A group of buttons with its name above it ("Display perspective", "Computer plays as"). */
+.labeled {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.3rem;
+}
+
+.labeled-name {
+  color: var(--muted);
+  font-size: 0.85rem;
+  letter-spacing: 0.04em;
+}
+
+/* The Quick Start Guide button sits under the status line, sized to its text. */
+.panel .guide {
+  align-self: flex-start;
+}
+
 /* A label at the start of a group, such as the seat a computer level is for. */
 .segmented-label {
   display: inline-flex;

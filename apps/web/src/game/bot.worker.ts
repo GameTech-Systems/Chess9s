@@ -1,7 +1,7 @@
 // Runs the computer's search off the page's thread, so the board stays responsive on a phone.
 import type { Resignation } from '@chess9s/engine';
 import { computerReply } from './bot';
-import type { Level3 } from './bots';
+import type { Level } from './bots';
 import type { RulesetInfo } from './rules';
 
 export interface BotRequest {
@@ -11,8 +11,8 @@ export interface BotRequest {
   moves: string[];
   /** 3-player games with a resignation in them: where each was made (S63). */
   resignations?: Resignation[];
-  /** 3-player games: the level of the seat to move (S62). */
-  level?: Level3;
+  /** The level of the side to move (S62; 2-player games too since 28 Nov 2026). */
+  level?: Level;
 }
 
 export interface BotResponse {

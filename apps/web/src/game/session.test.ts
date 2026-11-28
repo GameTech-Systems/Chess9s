@@ -190,6 +190,12 @@ describe('selecting and moving', () => {
     expect(m.game.position.b6).toMatchObject({ piece: 'pawn', side: 'dark' });
     expect(m.selected).toBeNull();
     expect(highlights(m).lastMove).toEqual(['b8', 'b6']);
+    // A faint X marks the square the piece left (owner note, 28 Nov 2026).
+    expect(highlights(m).vacated).toEqual(['b8']);
+  });
+
+  it('marks no square left before the first move', () => {
+    expect(highlights(newModel()).vacated).toBeUndefined();
   });
 
   it('the Dragon Tail is selectable by whoever’s turn it is, and a5 to e5 opens the Coast', () => {

@@ -10,7 +10,7 @@
 //   Light-Handed Dragon (light-3p, S74): the four captured with both Kings in (the Dragon out, the
 //   Tail to stone where it stands); then a game to the Dragon's loss in the duel (the four).
 // Then a hot-seat game against a computer Dragon (S58): two people click their moves and the
-// greedy Dragon answers each round; then it is switched to the Search level (S62) and answers a
+// greedy Dragon answers each round; then it is switched to the Medium level (S62) and answers a
 // round looking ahead; undo takes its reply back too. Desktop and Pixel 7 width.
 // Then a game in which Light resigns (S67): a cancelled and a confirmed Resign, a reload, and Dark
 // and the Dragon play on to the Dragon's checkmate; the saved record opens again with the
@@ -342,7 +342,7 @@ async function playComputerDragon(browser, options, size) {
   page.on('pageerror', (e) => console.error(`${label} page error:`, e.message));
   await openRuleset(page, 'draft-3p', 'Good Practice (3-player)');
   await page.locator('ul[aria-label="Seats"]').waitFor({ timeout: TIMEOUT });
-  const seats = page.getByRole('group', { name: 'Computer seats' });
+  const seats = page.getByRole('group', { name: 'Computer plays as' });
   check(
     (await seats.getByRole('button').count()) === 3 &&
       (await seats.locator('[aria-pressed="true"]').count()) === 0,
@@ -360,20 +360,20 @@ async function playComputerDragon(browser, options, size) {
   const pressed = (name) =>
     level.getByRole('button', { name, exact: true }).getAttribute('aria-pressed');
   check(
-    (await pressed('Greedy')) === 'true' && (await pressed('Search')) === 'false',
-    `${label}: the computer Dragon starts on the Greedy level, Search on offer`,
+    (await pressed('Easy')) === 'true' && (await pressed('Medium')) === 'false',
+    `${label}: the computer Dragon starts on the Easy level, Medium on offer`,
   );
   await shot(page, `${size.replace(/\W+/g, '')}-computer-dragon-1-start`);
 
-  // Three rounds at Greedy, then one at Search, or until the game ends: the people click, the
+  // Three rounds at Easy, then one at Medium, or until the game ends: the people click, the
   // Dragon answers by itself.
   let played = 0;
   let dragonMoves = 0;
   let searchMoves = 0;
   while (played < 12 && (await page.getByRole('region', { name: 'Result' }).count()) === 0) {
     if (played === 9) {
-      await level.getByRole('button', { name: 'Search', exact: true }).click();
-      check((await pressed('Search')) === 'true', `${label}: the Dragon is switched to Search`);
+      await level.getByRole('button', { name: 'Medium', exact: true }).click();
+      check((await pressed('Medium')) === 'true', `${label}: the Dragon is switched to Medium`);
     }
     const to = await page.locator('[data-seat][data-turn="true"]').getAttribute('data-seat');
     if (to !== 'dragon') {
@@ -407,7 +407,7 @@ async function playComputerDragon(browser, options, size) {
   }
   check(dragonMoves > 0, `${label}: the computer Dragon moved ${dragonMoves} times by itself`);
   if (played === 12) {
-    check(searchMoves === 1, `${label}: the computer Dragon moved at the Search level`);
+    check(searchMoves === 1, `${label}: the computer Dragon moved at the Medium level`);
   }
   await noSidewaysScroll(page, `${label} (after ${played} moves)`);
   await shot(page, `${size.replace(/\W+/g, '')}-computer-dragon-2-played`);
@@ -610,7 +610,7 @@ async function playBuilt(browser, options, size) {
   // Play it.
   await page.getByRole('button', { name: 'Save and play', exact: true }).click();
   await page.locator('ul[aria-label="Seats"]').waitFor({ timeout: TIMEOUT });
-  const seats = page.getByRole('group', { name: 'Computer seats' });
+  const seats = page.getByRole('group', { name: 'Computer plays as' });
   await seats.getByRole('button', { name: 'Dragon', exact: true }).click();
   let played = 0;
   let dragonMoves = 0;
