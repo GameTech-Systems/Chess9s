@@ -445,7 +445,7 @@ describe('3-player rulesets in the builder (S64, D64)', () => {
     const rules = createRulesFor(info);
     let game = newGame(rules, info);
     for (let i = 0; i < 6 && game.result.status === 'ongoing'; i++) {
-      game = playMove(game, computerMove(game) ?? game.legal[0]!);
+      game = playMove(game, computerMove(game, Math.random, undefined, 'Easy') ?? game.legal[0]!);
     }
     expect(game.moves.length).toBeGreaterThan(0);
     const store = memory();

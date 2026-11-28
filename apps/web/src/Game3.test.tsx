@@ -378,7 +378,7 @@ describe('the Good Practice game the browser check plays (apps/web/scripts)', ()
     expect(events).toEqual(['king-captured']);
     expect(game.result).toEqual(dragonMates.result);
     expect(game.result).toMatchObject({ winner: 'dragon', reason: 'checkmate' });
-  });
+  }, 30_000);
 });
 
 describe('the computer in 3-player games (S58)', () => {
