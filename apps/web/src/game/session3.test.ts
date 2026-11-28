@@ -276,3 +276,22 @@ describe('resigning in a 3-player hot-seat game (S67)', () => {
     expect(m.game.result).toMatchObject({ status: 'win', reason: 'resignation' });
   });
 });
+
+describe('the squares recent moves left (owner note, 28 Nov 2026)', () => {
+  it("are the last two moves' in a 3-player game, newest first, and only while empty", async () => {
+    const { newModel, playFor, vacatedSquares } = await import('./session');
+    let model = newModel(createRules('standard-3p'), info('standard-3p'));
+    const moves: { from: string; to: string }[] = [];
+    for (let i = 0; i < 3; i++) {
+      const move = model.game.legal[0]!;
+      moves.push(move);
+      model = playFor(model, move);
+    }
+    const expected = [moves[2]!.from, moves[1]!.from].filter(
+      (at, i, all) => all.indexOf(at) === i && model.game.position[at] === undefined,
+    );
+    expect(vacatedSquares(model.game)).toEqual(expected);
+    expect(highlights(model).vacated).toEqual(expected);
+    expect(expected.length).toBeGreaterThan(0);
+  });
+});

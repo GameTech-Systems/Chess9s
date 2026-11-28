@@ -1,7 +1,7 @@
 import { toNotation, type GameState, type GeneratedMove } from '@chess9s/engine';
 import { computerMove } from './bot';
 import type { BotRequest, BotResponse } from './bot.worker';
-import type { Level3 } from './bots';
+import type { Level } from './bots';
 
 /** Asks for the computer's move without blocking the page; `cancel` drops a pending answer. */
 export interface BotSearch {
@@ -26,14 +26,14 @@ function getWorker(): Worker | null {
 }
 
 /**
- * Finds the computer's move for `game` and calls `done` with it, at `level` in 3-player games. Uses
+ * Finds the computer's move for `game` and calls `done` with it, at `level`. Uses
  * a Web Worker; where there is none (tests, old browsers) or it fails, it searches on the page's
  * thread instead.
  */
 export function searchMove(
   game: GameState,
   done: (move: GeneratedMove | undefined) => void,
-  level?: Level3,
+  level?: Level,
 ): BotSearch {
   let live = true;
   const finish = (move: GeneratedMove | undefined) => live && ((live = false), done(move));

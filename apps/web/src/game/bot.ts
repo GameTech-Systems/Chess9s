@@ -8,27 +8,45 @@ import {
   type Resignation,
   type GeneratedMove,
 } from '@chess9s/engine';
-import type { Level3 } from './bots';
+import type { Level } from './bots';
 import { createRulesFor, findRuleset, type RulesetInfo } from './rules';
 import { newModel } from './session';
 
-/** Positions the computer plays out per move: about half a second in a desktop browser. */
+/** Positions the computer plays out per move at Easy: well under a second in a desktop browser. */
 export const BOT_NODES = 800;
 
 /**
- * Computer opponent v1: the engine's search (negamax with alpha-beta over the selected ruleset),
- * with equally good moves picked at random. `random` returns [0, 1). In 3-player games the seat to
- * move plays at `level` (decision D59): the greedy player (S58), or the same search, played
- * paranoid (S62).
+ * How deep each searching level looks, in plies, and the most positions it plays out per move.
+ * A depth the budget cuts short is dropped for the one before it (search.ts), so a phone never
+ * waits long; the budgets let Medium and Hard finish their depth in almost every position
+ * (docs/benchmarks).
+ */
+export const LEVEL_SEARCH: Record<Exclude<Level, 'Random'>, { depth: number; nodes: number }> = {
+  Easy: { depth: 1, nodes: BOT_NODES },
+  Medium: { depth: 2, nodes: 4_000 },
+  Hard: { depth: 3, nodes: 20_000 },
+};
+
+/**
+ * The computer's move at `level` (owner note, 28 Nov 2026): Random picks any legal move; the others
+ * use the engine's search (negamax with alpha-beta over the selected ruleset, paranoid in 3-player
+ * games, S62) to the level's depth, except Easy in 3-player games, which is the greedy player
+ * (S58). Equally good moves are picked at random; `random` returns [0, 1). `nodes`, when given,
+ * replaces the level's budget.
  */
 export function computerMove(
   game: GameState,
   random: () => number = Math.random,
-  nodes: number = BOT_NODES,
-  level: Level3 = 'Greedy',
+  nodes?: number,
+  level: Level = 'Medium',
 ): GeneratedMove | undefined {
-  if (game.rules.players === 3 && level === 'Greedy') return greedyMove(game, { random });
-  return bestMove(game, { nodes, random }).move;
+  if (game.result.status !== 'ongoing' || game.legal.length === 0) return undefined;
+  if (level === 'Random') {
+    return game.legal[Math.min(game.legal.length - 1, Math.floor(random() * game.legal.length))];
+  }
+  if (game.rules.players === 3 && level === 'Easy') return greedyMove(game, { random });
+  const { depth, nodes: budget } = LEVEL_SEARCH[level];
+  return bestMove(game, { depth, nodes: nodes ?? budget, random }).move;
 }
 
 /**
@@ -42,8 +60,8 @@ export function computerReply(
   ref: Pick<RulesetInfo, 'id' | 'version' | 'overrides'> & { players?: 2 | 3 },
   notations: string[],
   random: () => number = Math.random,
-  nodes: number = BOT_NODES,
-  level: Level3 = 'Greedy',
+  nodes: number | undefined = undefined,
+  level: Level = 'Medium',
   resignations: readonly Resignation[] = [],
 ): string | undefined {
   const info = ref.overrides ? { ...ref, name: ref.id } : findRuleset(ref.id, ref.version);

@@ -10,6 +10,8 @@ Updated 2026-11-23 by the launch audit (Opus 5.5 · medium). `/end-session` rewr
 - Launch audit (23 Nov, `docs/audits/2026-11-23/`): Good Practice is Standard plus a 2-square King for 2 and 3 players, in the data and on the live site; three stale RULES.md lines fixed. Live site: `www` answers 404, `http://` doesn't redirect, and Cloudflare injects a Web Analytics beacon (blocked by the CSP): new owner step S103.
 - Typecheck, lint, validate:rules and build are green; 3,076 tests pass; `e2e-3p`, `e2e-browser-3p` and `e2e-offline` pass.
 
+- 28 Nov, owner notes (direct): computer levels Random/Easy/Medium/Hard in 2- and 3-player games, 2-player side choice with side swap on New game and a Start for the computer's opening move, Quick Start Guide button, clock "?" for Show only, X marks on vacated squares, clearer Coast wording. `e2e-3p.mjs` was updated for the new names and passes (28 Nov, desktop and Pixel 7); Hard's depth-3 timing on phones is untested. Part 2: computer-seat levels in online rooms (create screen, kept in this browser), a thinking notice, clearer Start wording.
+
 ## Next session
 **S99 — Soft-launch fixes** · Sonnet 5.5 · effort medium
 Why: no testers yet; S99 starts once the soft launch (S29) has reports to fix.

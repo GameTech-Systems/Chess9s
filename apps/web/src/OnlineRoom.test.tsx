@@ -502,8 +502,8 @@ describe('clocks in rooms (S66)', () => {
       expect(out).toContain(`>${name}<`);
     }
     expect(out).toContain('Untimed; away 5 minutes loses');
-    // Show only has no clock to show until a timed control is picked.
-    expect(out).toMatch(/<button[^>]*aria-pressed="false"[^>]*disabled=""[^>]*>Show only</);
+    // Show only has no clock to show until a timed control is picked, so it is not offered.
+    expect(out).not.toContain('>Show only<');
   });
 
   it('shows the time control before the player takes a seat', async () => {

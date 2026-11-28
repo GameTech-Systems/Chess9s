@@ -45,14 +45,17 @@ function trapTab(e: KeyboardEvent, box: HTMLElement | null) {
 }
 
 /**
- * The rules screen, opened from the "?" button. Rules come from the ruleset data, not this text:
+ * The rules screen, opened from the Quick Start Guide button (the "?" button before 28 Nov 2026). Rules come from the ruleset data, not this text:
  * the settings this ruleset changes, and a link to its full rules page.
  */
 export function RulesScreen({
+  heading,
   ruleset,
   missing,
   onClose,
 }: {
+  /** Shown above the ruleset's name, such as "Quick Start Guide". */
+  heading?: string;
   ruleset: Pick<
     RulesetInfo,
     'name' | 'id' | 'version' | 'status' | 'description' | 'custom' | 'overrides' | 'defaultFor'
@@ -94,8 +97,9 @@ export function RulesScreen({
         aria-labelledby="rules-title"
         tabIndex={-1}
       >
-        <h2 id="rules-title">{ruleset.name}</h2>
+        <h2 id="rules-title">{heading ?? ruleset.name}</h2>
         <p className="meta">
+          {heading && <strong className="rules-name">{ruleset.name} </strong>}
           <span className="badge" data-status={ruleset.status}>
             {statusLabel(ruleset.status, ruleset.custom)}
           </span>

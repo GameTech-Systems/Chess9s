@@ -116,6 +116,7 @@ describe('Board', () => {
         { at: 'g2', capture: true },
       ],
       lastMove: ['b8', 'b6'] as [string, string],
+      vacated: ['b8', 'c8'],
       check: ['f9'],
       movable: ['f1', 'a5'],
     };
@@ -131,6 +132,9 @@ describe('Board', () => {
       expect(html).toMatch(/data-selected="f1"/);
       expect(html).toMatch(/data-target="f2"/);
       expect(html).toMatch(/data-target="g2" data-capture=""/);
+      // A faint X on each square recent moves left, the newest a little stronger.
+      expect(html).toMatch(/data-vacated="b8"[^>]*stroke-opacity="0.42"/);
+      expect(html).toMatch(/data-vacated="c8"[^>]*stroke-opacity="0.26"/);
       expect(html).toMatch(/data-last-move="b8"/);
       expect(html).toMatch(/data-last-move="b6"/);
       expect(html).toMatch(/data-check="f9"/);

@@ -371,6 +371,7 @@ export function Board({
 
 const MARK = {
   last: '#e0b84c',
+  vacated: '#8a6a1f',
   selected: '#f4d675',
   target: '#e0b84c',
   capture: '#e0574b',
@@ -402,6 +403,23 @@ function Marks({
           fillOpacity="0.32"
         />
       ))}
+      {highlights.vacated?.map((at, i) => {
+        const { x, y } = centerOf(at);
+        const r = CELL * 0.3;
+        // The newest move's X is a little stronger than the one before it.
+        const opacity = i === 0 ? 0.42 : 0.26;
+        return (
+          <path
+            key={`vacated-${at}`}
+            data-vacated={at}
+            d={`M${x - r} ${y - r}L${x + r} ${y + r}M${x + r} ${y - r}L${x - r} ${y + r}`}
+            stroke={MARK.vacated}
+            strokeWidth="6"
+            strokeLinecap="round"
+            strokeOpacity={opacity}
+          />
+        );
+      })}
       {highlights.danger?.map((at) => {
         const { x, y } = centerOf(at);
         return (

@@ -3,7 +3,15 @@
 import { describe, expect, it } from 'vitest';
 import { bestMove, greedyMove, playMove, resign, toNotation } from '@chess9s/engine';
 import { BOT_NODES, computerMove, computerReply } from './bot';
-import { LEVELS_3P, canToggleBot, followSeat, levelOf, toggleBot, undoForHuman } from './bots';
+import {
+  LEVELS,
+  asLevel,
+  canToggleBot,
+  followSeat,
+  levelOf,
+  toggleBot,
+  undoForHuman,
+} from './bots';
 import { loadGuest, saveGuest, type Store } from './guest';
 import { createRules, listRulesets } from './rules';
 import { newModel, playFor } from './session';
@@ -64,41 +72,59 @@ describe('the 3-player computer move', () => {
     expect(next.game.moves).toHaveLength(1);
   });
 
-  it('plays the greedy move at the Greedy level and the search at the Search level', () => {
+  it('plays the greedy move at Easy and the search to the level depth at Medium and Hard', () => {
     let { game } = fresh();
     for (let i = 0; i < 3; i++) game = playMove(game, game.legal[0]!);
-    expect(computerMove(game, () => 0.4, BOT_NODES, 'Greedy')).toBe(
+    expect(computerMove(game, () => 0.4, BOT_NODES, 'Easy')).toBe(
       greedyMove(game, { random: () => 0.4 }),
     );
-    const searched = computerMove(game, () => 0.4, BOT_NODES, 'Search');
-    expect(searched).toBe(bestMove(game, { nodes: BOT_NODES, random: () => 0.4 }).move);
+    const searched = computerMove(game, () => 0.4, BOT_NODES, 'Medium');
+    expect(searched).toBe(bestMove(game, { depth: 2, nodes: BOT_NODES, random: () => 0.4 }).move);
     expect(game.legal).toContain(searched);
+    const hard = computerMove(game, () => 0.4, BOT_NODES, 'Hard');
+    expect(hard).toBe(bestMove(game, { depth: 3, nodes: BOT_NODES, random: () => 0.4 }).move);
+  });
+
+  it('plays any legal move at Random, picked by the random source', () => {
+    const { game } = fresh();
+    expect(computerMove(game, () => 0, undefined, 'Random')).toBe(game.legal[0]);
+    expect(computerMove(game, () => 0.9999, undefined, 'Random')).toBe(game.legal.at(-1));
   });
 
   it('answers at the level asked for in the Web Worker', () => {
     const { game } = fresh();
     const ref = { id: 'standard-3p', version: info('standard-3p').version };
-    const reply = computerReply(ref, [], () => 0.4, 200, 'Search');
-    expect(reply).toBe(toNotation(bestMove(game, { nodes: 200, random: () => 0.4 }).move!));
+    const reply = computerReply(ref, [], () => 0.4, 200, 'Medium');
+    expect(reply).toBe(
+      toNotation(bestMove(game, { depth: 2, nodes: 200, random: () => 0.4 }).move!),
+    );
   });
 });
 
 describe('the computer levels', () => {
-  it('are Greedy and Search, at the 2-player search budget', () => {
-    expect(LEVELS_3P).toEqual(['Greedy', 'Search']);
+  it('are Random, Easy, Medium and Hard, weakest first', () => {
+    expect(LEVELS).toEqual(['Random', 'Easy', 'Medium', 'Hard']);
   });
 
-  it('start on Greedy for the Dragon (D59) and on Search for the Kinged seats', () => {
+  it('start on Easy for the Dragon (D59, the greedy player) and on Medium for the Kinged seats', () => {
     const { game } = fresh();
-    expect(levelOf(game, {}, 'dragon')).toBe('Greedy');
-    expect(levelOf(game, {}, 'dark')).toBe('Search');
-    expect(levelOf(game, {}, 'light')).toBe('Search');
+    expect(levelOf(game, {}, 'dragon')).toBe('Easy');
+    expect(levelOf(game, {}, 'dark')).toBe('Medium');
+    expect(levelOf(game, {}, 'light')).toBe('Medium');
   });
 
   it('are what was chosen for a seat', () => {
     const { game } = fresh();
-    expect(levelOf(game, { dragon: 'Search', dark: 'Greedy' }, 'dragon')).toBe('Search');
-    expect(levelOf(game, { dragon: 'Search', dark: 'Greedy' }, 'dark')).toBe('Greedy');
+    expect(levelOf(game, { dragon: 'Hard', dark: 'Random' }, 'dragon')).toBe('Hard');
+    expect(levelOf(game, { dragon: 'Hard', dark: 'Random' }, 'dark')).toBe('Random');
+  });
+
+  it('read the names earlier versions saved: Greedy is Easy and Search is Medium', () => {
+    expect(asLevel('Greedy')).toBe('Easy');
+    expect(asLevel('Medium')).toBe('Medium');
+    expect(asLevel('Hard')).toBe('Hard');
+    expect(asLevel('Expert')).toBeUndefined();
+    expect(asLevel(3)).toBeUndefined();
   });
 });
 
@@ -151,12 +177,15 @@ describe('guest play keeps the computer seats', () => {
   it('saves and restores the levels chosen, and drops unknown seats and levels', () => {
     const { game } = fresh();
     const store = memory();
-    saveGuest(store, { game, mode: 'hot-seat', bots: ['dragon'], levels: { dragon: 'Search' } });
-    expect(loadGuest(store, game.rules, info('standard-3p'))?.levels).toEqual({ dragon: 'Search' });
+    saveGuest(store, { game, mode: 'hot-seat', bots: ['dragon'], levels: { dragon: 'Hard' } });
+    expect(loadGuest(store, game.rules, info('standard-3p'))?.levels).toEqual({ dragon: 'Hard' });
     const raw = JSON.parse(store.getItem('chess9s.guest')!);
-    raw.levels = { dragon: 'Search', dark: 'Expert', nobody: 'Greedy' };
+    raw.levels = { dragon: 'Medium', dark: 'Expert', light: 'Greedy', nobody: 'Greedy' };
     store.setItem('chess9s.guest', JSON.stringify(raw));
-    expect(loadGuest(store, game.rules, info('standard-3p'))?.levels).toEqual({ dragon: 'Search' });
+    expect(loadGuest(store, game.rules, info('standard-3p'))?.levels).toEqual({
+      dragon: 'Medium',
+      light: 'Easy',
+    });
   });
 
   it('has none when none were saved, and ignores seats the game does not have', () => {
@@ -203,17 +232,17 @@ describe('the computer after a resignation (S63)', () => {
     const resigned = resign(game, game.turn);
     expect(resigned.turn).not.toBe(game.turn);
     const ref = { id: 'standard-3p', version: info('standard-3p').version, players: 3 as const };
-    const reply = computerReply(ref, [], () => 0, 100, 'Search', resigned.resignations);
+    const reply = computerReply(ref, [], () => 0, 100, 'Medium', resigned.resignations);
     expect(resigned.legal.map(toNotation)).toContain(reply);
     // Told only the moves, it would answer for the seat that is out.
-    expect(game.legal.map(toNotation)).toContain(computerReply(ref, [], () => 0, 100, 'Search'));
-    expect(computerReply(ref, [], () => 0, 100, 'Search')).not.toBe(reply);
+    expect(game.legal.map(toNotation)).toContain(computerReply(ref, [], () => 0, 100, 'Medium'));
+    expect(computerReply(ref, [], () => 0, 100, 'Medium')).not.toBe(reply);
   });
 
   it('refuses resignations that do not replay', () => {
     const ref = { id: 'standard-3p', version: info('standard-3p').version, players: 3 as const };
     expect(
-      computerReply(ref, [], () => 0, 100, 'Search', [{ side: 'gold', after: 0 }]),
+      computerReply(ref, [], () => 0, 100, 'Medium', [{ side: 'gold', after: 0 }]),
     ).toBeUndefined();
   });
 });

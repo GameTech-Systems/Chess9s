@@ -40,6 +40,57 @@ describe('the search computer opponent', () => {
   });
 });
 
+describe('the computer levels in 2-player games (owner note, 28 Nov 2026)', () => {
+  const at = (pieces: Position, turn = 'light') =>
+    newGame(createRules(), ID, { position: pieces, turn, coastOpen: true });
+  const king = (side: string) => ({ piece: 'king', side, moved: true });
+  const rook = (side: string) => ({ piece: 'rook', side, moved: true });
+
+  it('plays any legal move at Random', () => {
+    const { game } = newModel();
+    expect(computerMove(game, () => 0, undefined, 'Random')).toBe(game.legal[0]);
+    expect(computerMove(game, () => 0.999999, undefined, 'Random')).toBe(game.legal.at(-1));
+  });
+
+  it('takes a checkmate in one at every searching level', () => {
+    // The dark King in the corner, held on rank 8 by one rook; the other rook mates on rank 9.
+    const game = at({ c1: king('light'), a8: rook('light'), b2: rook('light'), i9: king('dark') });
+    for (const level of ['Easy', 'Medium', 'Hard'] as const) {
+      const move = computerMove(game, () => 0, undefined, level)!;
+      const after = playMove(game, move);
+      expect(after.result, level).toMatchObject({ status: 'win', winner: 'light' });
+    }
+  });
+
+  it('takes a queen left hanging at every searching level', () => {
+    const game = at({
+      c1: king('light'),
+      b7: rook('light'),
+      g7: { piece: 'queen', side: 'dark', moved: true },
+      i9: king('dark'),
+    });
+    for (const level of ['Easy', 'Medium', 'Hard'] as const) {
+      expect(toNotation(computerMove(game, () => 0, undefined, level)!), level).toBe('b7xg7');
+    }
+  });
+
+  it('moves a rook out of a capture it sees, from Easy up', () => {
+    // The dark rook on g7 is attacked by the light rook on b7 and guarded by nothing.
+    const game = at(
+      { c1: king('light'), b7: rook('light'), g7: rook('dark'), i9: king('dark') },
+      'dark',
+    );
+    for (const level of ['Easy', 'Medium', 'Hard'] as const) {
+      const after = playMove(
+        game,
+        computerMove(game, () => 0, undefined, level)!,
+      );
+      const taken = after.legal.some((m) => m.capture === 'rook');
+      expect(taken, level).toBe(false);
+    }
+  });
+});
+
 describe('computerReply (what the Web Worker runs)', () => {
   it('replays the moves by notation and answers with a legal notation', () => {
     let { game } = newModel();

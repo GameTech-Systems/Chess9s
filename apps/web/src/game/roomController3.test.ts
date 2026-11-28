@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { newGame, playMove, three, toNotation, type GameState } from '@chess9s/engine';
 import { CLOSE_GONE, type Snapshot } from '@chess9s/online/protocol';
 import threeEnds from '../../../../packages/engine/test/fixtures/games/three-player-ends.json';
+import type { Level } from './bots';
 import { loadSeat, saveSeat } from './onlineStore';
 import { CODE, FakeSocket, TOKEN, info, memory } from './roomFakes';
 import { RoomController } from './roomController';
@@ -46,7 +47,11 @@ function movesUntil(side: string, from = 0): string[] {
 }
 const DRAGON = three(createRules('standard-3p', '0.3.0'), ['dark', 'light', 'dragon']).dragon;
 
-function harness(seated?: { computer?: Record<string, string>; seat?: string }) {
+function harness(seated?: {
+  computer?: Record<string, string>;
+  seat?: string;
+  levels?: Record<string, Level>;
+}) {
   const store = memory();
   const sockets: FakeSocket[] = [];
   const controller = new RoomController({
@@ -73,6 +78,7 @@ function harness(seated?: { computer?: Record<string, string>; seat?: string }) 
       seat: seated.seat ?? 'dark',
       token: TOKEN,
       ...(seated.computer && { computer: seated.computer }),
+      ...(seated.levels && { levels: seated.levels }),
     });
   }
   return { store, sockets, controller };
@@ -148,6 +154,33 @@ describe('seats played by the computer from this browser', () => {
     expect(g.legal.map(toNotation)).toContain((sent[0] as { move: string }).move);
     // The creator's own socket sent no move: the page's player makes their own.
     expect(h.sockets[0]!.messages.filter((m) => m.type === 'move')).toHaveLength(0);
+  });
+
+  it('plays at the level chosen when the room was made (owner note, 28 Nov 2026)', async () => {
+    const moves = movesUntil(DRAGON);
+    const h = harness({ computer, levels: { [DRAGON]: 'Random' } });
+    await h.controller.start();
+    h.sockets[0]!.open();
+    h.sockets[0]!.say(withBot({ moves }));
+    const bot = h.sockets[1]!;
+    bot.open();
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0);
+    try {
+      bot.say(withBot({ seat: DRAGON, moves }));
+      await vi.advanceTimersByTimeAsync(1000);
+    } finally {
+      random.mockRestore();
+    }
+    let g = newGame(createRules('standard-3p', '0.3.0'), STANDARD);
+    for (const n of moves)
+      g = playMove(
+        g,
+        g.legal.find((m) => toNotation(m) === n)!,
+      );
+    // Random with a random source of 0 plays the first legal move.
+    expect(bot.messages.filter((m) => m.type === 'move')).toEqual([
+      { v: 1, type: 'move', move: toNotation(g.legal[0]!) },
+    ]);
   });
 
   it('does not move out of turn, nor while a seat is still open, nor twice for one position', async () => {

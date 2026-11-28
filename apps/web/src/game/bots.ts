@@ -1,22 +1,49 @@
-// The computer's seats in a 3-player game (S58, decision D59): the Dragon is the usual one, and
-// at most two seats go to the computer so that a person is always playing. Each computer seat
-// plays at a level (S62): Greedy, or Search, the 2-player computer's search played paranoid.
+// The computer's levels (owner note, 28 Nov 2026), and its seats in a 3-player game (S58,
+// decision D59): the Dragon is the usual one, and at most two seats go to the computer so that a
+// person is always playing. Levels are playing strength only, not rules:
+//   Random  any legal move;
+//   Easy    one move ahead (2 players: the search to depth 1; 3 players: the S58 greedy player);
+//   Medium  the search to depth 2 (3 players: played paranoid, S62);
+//   Hard    the search to depth 3.
+// Every search scores a checkmate above any material, the fastest first, and follows captures past
+// its depth (quiescence), so from Easy up the computer takes a mate it sees and keeps its pieces
+// out of reach of a capture it sees.
 import { three, type GameState } from '@chess9s/engine';
 import { canUndo, undo, type Model } from './session';
 
-/** The 3-player computer's levels, weakest first. */
-export const LEVELS_3P = ['Greedy', 'Search'] as const;
-export type Level3 = (typeof LEVELS_3P)[number];
+/** The computer's levels, weakest first, for 2- and 3-player games. */
+export const LEVELS = ['Random', 'Easy', 'Medium', 'Hard'] as const;
+export type Level = (typeof LEVELS)[number];
 
-export const isLevel3 = (x: unknown): x is Level3 => LEVELS_3P.includes(x as Level3);
+/** What each level does, in plain words, for the game screen. */
+export const LEVEL_HELP: Record<Level, string> = {
+  Random: 'any legal move',
+  Easy: 'looks one move ahead',
+  Medium: 'looks two moves ahead',
+  Hard: 'looks three moves ahead and is slower',
+};
 
-/** A computer seat's level: as chosen, else Greedy for the Dragon (owner, D59) and Search for the others. */
+/** Level names kept by earlier versions (S62) and the levels they now are. */
+const OLD_LEVELS: Record<string, Level> = { Greedy: 'Easy', Search: 'Medium' };
+
+/** A level, including one an earlier version saved; undefined for anything else. */
+export function asLevel(x: unknown): Level | undefined {
+  if (LEVELS.includes(x as Level)) return x as Level;
+  return typeof x === 'string' ? OLD_LEVELS[x] : undefined;
+}
+
+export const isLevel = (x: unknown): boolean => asLevel(x) !== undefined;
+
+/** The 2-player computer's level until one is chosen: the strength it had before levels. */
+export const DEFAULT_LEVEL_2P: Level = 'Medium';
+
+/** A computer seat's level: as chosen, else Easy for the Dragon (owner, D59) and Medium for the others. */
 export function levelOf(
   game: Pick<GameState, 'rules' | 'order'>,
-  levels: Readonly<Record<string, Level3>>,
+  levels: Readonly<Record<string, Level>>,
   seat: string,
-): Level3 {
-  return levels[seat] ?? (three(game.rules, game.order).dragon === seat ? 'Greedy' : 'Search');
+): Level {
+  return levels[seat] ?? (three(game.rules, game.order).dragon === seat ? 'Easy' : 'Medium');
 }
 
 /** Most seats the computer may play. */
