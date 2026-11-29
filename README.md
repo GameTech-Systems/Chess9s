@@ -3,6 +3,8 @@
 **A 9×9 chess variant with custom pieces, special squares, and rules the community helps decide.**
 
 - Play now, free, no account: [chess9s.com](https://chess9s.com)
+- The story and the project: [chessnines.com](https://chessnines.com)
+- Press and media: [chessnines.com/press](https://chessnines.com/press)
 
 ## What you can play today
 
@@ -13,7 +15,7 @@
 - **A ruleset builder.** Change any setting, export the ruleset, load it back or share it as a link.
 - **Rules pages** for every ruleset, generated from the same data the game plays.
 
-The default rulesets, Standard for 2 players and Standard for 3, are Candidates: bot self-play found the seats evenly matched, and the [fairness reports](docs/fairness/) are public. Nothing is Official until there are players to discuss it ([Governance](docs/GOVERNANCE.md)). There is no tournament page yet. The [roadmap](docs/ROADMAP.md) lists what comes next, and the [press page](docs/launch/press.md) has the facts in one place.
+The default rulesets, Standard for 2 players and Standard for 3, are Candidates: bot self-play found the seats evenly matched, and the [fairness reports](docs/fairness/) are public. Nothing is Official until there are players to discuss it ([Governance](docs/GOVERNANCE.md)). There is no tournament page yet. The [roadmap](docs/ROADMAP.md) lists what comes next, and the [press page](https://chessnines.com/press) has the facts in one place (the [press kit source](docs/launch/press.md) is in this repository).
 
 ## Core-source, not open source
 
