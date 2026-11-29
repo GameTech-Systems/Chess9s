@@ -5,6 +5,7 @@ import {
   FILES,
   SIZE,
   edgeLabels,
+  markInk,
   pawnColor,
   squareFill,
   tetrahedron,
@@ -244,7 +245,11 @@ export function Board({
         />
       </g>
 
-      <Marks highlights={highlights} centerOf={centerOf} />
+      <Marks
+        highlights={highlights}
+        centerOf={centerOf}
+        fillOf={(at) => squareFill(listed.get(at) ?? { at, types: [] })}
+      />
 
       {placed.map((p) => {
         const { at, id, side } = p;
@@ -371,7 +376,6 @@ export function Board({
 
 const MARK = {
   last: '#e0b84c',
-  vacated: '#8a6a1f',
   selected: '#f4d675',
   target: '#e0b84c',
   capture: '#e0574b',
@@ -384,9 +388,12 @@ const MARK = {
 function Marks({
   highlights,
   centerOf,
+  fillOf,
 }: {
   highlights: Highlights;
   centerOf: (at: string) => { x: number; y: number };
+  /** The color of a square, for the mark drawn on it that takes the opposite. */
+  fillOf: (at: string) => string;
 }) {
   const box = (at: string) => {
     const { x, y } = centerOf(at);
@@ -413,7 +420,7 @@ function Marks({
             key={`vacated-${at}`}
             data-vacated={at}
             d={`M${x - r} ${y - r}L${x + r} ${y + r}M${x + r} ${y - r}L${x - r} ${y + r}`}
-            stroke={MARK.vacated}
+            stroke={markInk(fillOf(at))}
             strokeWidth="6"
             strokeLinecap="round"
             strokeOpacity={opacity}

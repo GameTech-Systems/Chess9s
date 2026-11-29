@@ -305,7 +305,10 @@ describe('making a room', () => {
 
   it('says in plain words what Show only does', () => {
     const out = html();
-    expect(out).toContain('Normally a player whose time runs out is out of the game.');
+    expect(out).toContain(
+      'When a timed control is in use, a player whose time runs out is out of the game.',
+    );
+    expect(out).toContain('The “Show only” option keeps the game going');
     expect(out).toContain('nobody loses on time');
     expect(out).not.toContain('Show only shows');
   });

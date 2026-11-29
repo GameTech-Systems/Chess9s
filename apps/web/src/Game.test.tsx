@@ -219,7 +219,7 @@ describe('play aids, part 2', () => {
       /<button[^>]*aria-label="About the clock"[^>]*aria-expanded="false"[^>]*>\?<\/button>/,
     );
     // The clock's explanation waits behind its "?".
-    expect(html).not.toContain('Normally a player whose time runs out');
+    expect(html).not.toContain('a player whose time runs out');
     expect(html).not.toContain('role="dialog"');
   });
 

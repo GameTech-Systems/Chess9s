@@ -101,6 +101,79 @@ export function squareFill(square: Square): string {
   return (file + rank) % 2 === 0 ? BLACK : WHITE;
 }
 
+/**
+ * Hue anchors that turn an RGB hue (degrees) into its place on the painter's red-yellow-blue
+ * wheel and back, so the opposite of red is green, of blue is orange, of yellow is purple.
+ */
+const RGB_HUES = [0, 60, 120, 240, 360];
+const RYB_HUES = [0, 120, 180, 240, 360];
+
+function warp(h: number, from: number[], to: number[]): number {
+  for (let i = 1; i < from.length; i++) {
+    if (h <= from[i]!) {
+      const t = (h - from[i - 1]!) / (from[i]! - from[i - 1]!);
+      return to[i - 1]! + t * (to[i]! - to[i - 1]!);
+    }
+  }
+  return h;
+}
+
+const channel = (c: number) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+
+/** Relative luminance of "#rrggbb" (WCAG), 0 to 1. */
+const luminance = (rgb: number[]) =>
+  0.2126 * channel(rgb[0]!) + 0.7152 * channel(rgb[1]!) + 0.0722 * channel(rgb[2]!);
+
+function hslToRgb(h: number, s: number, l: number): number[] {
+  const a = s * Math.min(l, 1 - l);
+  const f = (n: number) => {
+    const k = (n + h / 30) % 12;
+    return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+  };
+  return [f(0), f(8), f(4)];
+}
+
+const toHex = (rgb: number[]) =>
+  `#${rgb
+    .map((c) =>
+      Math.round(c * 255)
+        .toString(16)
+        .padStart(2, '0'),
+    )
+    .join('')}`;
+
+/**
+ * The color of a mark drawn on a square of color `fill` (display only): the opposite of the
+ * square, so it shows on any of them. Greys and black and white turn to light or dark, and any
+ * other color to its opposite on the painter's wheel (red and green, blue and orange, yellow and
+ * purple), in whichever of a light or a dark shade stands out more.
+ */
+export function markInk(fill: string): string {
+  const rgb = [1, 3, 5].map((i) => parseInt(fill.slice(i, i + 2), 16) / 255);
+  const [r, g, b] = rgb as [number, number, number];
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const d = max - min;
+  const l = (max + min) / 2;
+  const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+  const lum = luminance(rgb);
+  const contrast = (ink: number[]) => {
+    const [hi, lo] = [luminance(ink), lum].sort((x, y) => y - x);
+    return (hi! + 0.05) / (lo! + 0.05);
+  };
+  if (s < 0.1) {
+    // Grey: white on the darker shades, black on the lighter ones (where each stands out more).
+    return lum > 0.18 ? BLACK : WHITE;
+  }
+  const h = max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  const ryb = warp(h * 60, RGB_HUES, RYB_HUES);
+  const hue = warp((ryb + 180) % 360, RYB_HUES, RGB_HUES);
+  const sat = Math.max(s, 0.6);
+  const light = hslToRgb(hue, sat, 0.85);
+  const dark = hslToRgb(hue, sat, 0.15);
+  return toHex(contrast(light) >= contrast(dark) ? light : dark);
+}
+
 /** The name the rules give the E-file pawns (docs/RULES.md, `queen.pawnSwap`). */
 const CENTER_PAWN = 'Green';
 

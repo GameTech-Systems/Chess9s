@@ -22,7 +22,7 @@ export interface ClockSeat {
  * time runs out is out (D66); with it the clock is only marked and play goes on.
  */
 export const SHOW_ONLY_HELP =
-  'Normally a player whose time runs out is out of the game. Turn on Show only to keep playing instead: a clock that reaches zero is marked “out of time”, and nobody loses on time. It needs a timed control.';
+  'When a timed control is in use, a player whose time runs out is out of the game. The “Show only” option keeps the game going instead, so nobody loses on time: a clock that reaches zero is marked “out of time.”';
 
 /** A seat's note on its clock: out of time (shown with Show only), or out of the game. */
 export const clockNote = (line: ClockLine): string => (line.flagged ? 'out of time' : '');
