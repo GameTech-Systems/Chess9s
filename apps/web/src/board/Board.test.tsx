@@ -66,6 +66,37 @@ describe('Board', () => {
     }
   });
 
+  it('separates the nine Coast squares with 8 identical lines, square to the b file, at every seat view (owner, 29 Nov 2026)', () => {
+    const MARGIN = 64;
+    const CELL = 100;
+    for (const side of boardData.sides) {
+      const html = render({ seat: side.id });
+      const bars = [
+        ...html.matchAll(
+          /data-coast-line="" x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"/g,
+        ),
+      ].map((m) => m.slice(1).map(Number) as [number, number, number, number]);
+      expect(bars, `${side.id} seat`).toHaveLength(8);
+      const rot = side.view?.rotate ?? 0;
+      const horizontal = rot === 0 || rot === 180; // a horizontal bar crosses a vertical Coast file
+      const centers = new Set<number>();
+      for (const [x, y, w, h] of bars) {
+        // Identical: 3 thick, the full width of a Coast square, the same way round everywhere.
+        expect([w, h]).toEqual(horizontal ? [CELL, 3] : [3, CELL]);
+        // Centered on a boundary between squares: the thin side straddles a grid line, and the
+        // long side starts at a square's edge, so it lines up with the b file beside it.
+        const across = horizontal ? y + h / 2 : x + w / 2;
+        const along = horizontal ? x : y;
+        expect((across - MARGIN) % CELL, `${side.id} bar at ${x},${y}`).toBe(0);
+        expect(along - MARGIN, `${side.id} bar at ${x},${y}`).toSatisfy(
+          (v: number) => v >= 0 && v % CELL === 0,
+        );
+        centers.add(across);
+      }
+      expect(centers.size, `${side.id} seat: 8 different boundaries`).toBe(8);
+    }
+  });
+
   it('draws the tetrahedron on e5 and the phoenix emblem on i5, not an arrow', () => {
     const html = render();
     expect(html).toContain('data-tetrahedron');

@@ -21,6 +21,9 @@ const NEUTRAL = 'neutral';
 const PAWN = 'pawn';
 
 const CELL = 100;
+/** The line between Coast squares: the Coast blue, darker, 3 units thick (display only). */
+const COAST_LINE = '#0b5fb8';
+const COAST_LINE_WIDTH = 3;
 const MARGIN = 64;
 /** The phoenix emblem's size on i5. */
 const EMBLEM = 92;
@@ -118,6 +121,26 @@ export function Board({
     return { col, row, x: MARGIN + col * CELL + CELL / 2, y: MARGIN + row * CELL + CELL / 2 };
   };
 
+  // The center of each edge shared by two neighboring Coast squares (whatever the seat view), and
+  // whether the Coast runs across a row (bar lies along the row) or down a column.
+  const coastCells = squares
+    .filter((sq) => sq.types.includes('coast'))
+    .map((sq) => centerOf(sq.at));
+  const coastEdges = coastCells.flatMap((p, i) =>
+    coastCells.slice(i + 1).flatMap((q) => {
+      const sameCol = p.col === q.col && Math.abs(p.row - q.row) === 1;
+      const sameRow = p.row === q.row && Math.abs(p.col - q.col) === 1;
+      if (!sameCol && !sameRow) return [];
+      return [
+        {
+          x: (p.x + q.x) / 2,
+          y: (p.y + q.y) / 2,
+          along: sameCol ? ('row' as const) : ('col' as const),
+        },
+      ];
+    }),
+  );
+
   const tetra = tetrahedron(CELL);
   const pts = (...ps: { x: number; y: number }[]) => ps.map((p) => `${p.x},${p.y}`).join(' ');
   const [a, b, c] = tetra.base;
@@ -175,6 +198,22 @@ export function Board({
       <g clipPath={`url(#${uid}-clip)`} shapeRendering="crispEdges">
         {squares.map((sq) => (
           <SquareCell key={sq.at} sq={sq} typeLabel={typeLabel} {...centerOf(sq.at)} />
+        ))}
+      </g>
+      {/* Lines between the Coast squares (owner, 29 Nov 2026): the squares share one color, so
+          each shared edge gets an identical bar, centered on the edge and the full width of the
+          file, so it lines up with the b file beside it. Drawn outside the crispEdges group so
+          no bar is snapped thicker or off the square edges. */}
+      <g fill={COAST_LINE} shapeRendering="geometricPrecision" pointerEvents="none">
+        {coastEdges.map(({ x, y, along }) => (
+          <rect
+            key={`${x},${y}`}
+            data-coast-line=""
+            x={along === 'row' ? x - CELL / 2 : x - COAST_LINE_WIDTH / 2}
+            y={along === 'row' ? y - COAST_LINE_WIDTH / 2 : y - CELL / 2}
+            width={along === 'row' ? CELL : COAST_LINE_WIDTH}
+            height={along === 'row' ? COAST_LINE_WIDTH : CELL}
+          />
         ))}
       </g>
       <rect
