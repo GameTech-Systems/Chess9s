@@ -145,6 +145,19 @@ describe('Board', () => {
       expect(html).toMatch(/data-check="f9"/);
     });
 
+    it('draws the X before the pieces, with arms that reach past a token standing on it', () => {
+      const html = render({
+        position: { b8: { piece: 'pawn', side: 'dark', home: 'b8' }, ...position },
+        highlights: { ...highlights, vacated: ['b8'] },
+      });
+      expect(html.indexOf('data-vacated="b8"')).toBeLessThan(html.indexOf('data-piece="pawn"'));
+      const d = /data-vacated="b8" d="M([\d.]+) ([\d.]+)L([\d.]+) ([\d.]+)/.exec(html)!;
+      const [x1, y1, x2, y2] = d.slice(1).map(Number) as [number, number, number, number];
+      // From one tip to the opposite tip, half the way is the arm; the token's edge is 37 + 1.5.
+      expect(Math.hypot(x2 - x1, y2 - y1) / 2).toBeGreaterThan(37 + 1.5 + 8);
+      expect(Math.abs(x2 - x1) / 2).toBeLessThan(50 - 3);
+    });
+
     it('draws no marks without highlights', () => {
       const html = render({ position });
       for (const mark of ['data-selected', 'data-target', 'data-last-move', 'data-check']) {
