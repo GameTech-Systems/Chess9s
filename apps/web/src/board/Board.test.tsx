@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { Board } from './Board';
 import { boardData, pieceLetters } from './data';
+import { markInk } from './view';
 
 const render = (props: Partial<Parameters<typeof Board>[0]> = {}) =>
   renderToStaticMarkup(<Board board={boardData} pieceLetters={pieceLetters} {...props} />);
@@ -135,6 +136,10 @@ describe('Board', () => {
       // A faint X on each square recent moves left, the newest a little stronger.
       expect(html).toMatch(/data-vacated="b8"[^>]*stroke-opacity="0.42"/);
       expect(html).toMatch(/data-vacated="c8"[^>]*stroke-opacity="0.26"/);
+      // Each X is the opposite of its square: b8 is pink (a green X), c8 is black (a white X).
+      expect(html).toMatch(new RegExp(`data-vacated="b8"[^>]*stroke="${markInk('#f440ad')}"`));
+      expect(markInk('#f440ad')).not.toBe('#f440ad');
+      expect(html).toMatch(/data-vacated="c8"[^>]*stroke="#ffffff"/);
       expect(html).toMatch(/data-last-move="b8"/);
       expect(html).toMatch(/data-last-move="b6"/);
       expect(html).toMatch(/data-check="f9"/);

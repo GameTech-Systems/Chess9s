@@ -4,6 +4,7 @@ import { validateBoard, type Board } from '@chess9s/engine';
 import {
   PHI,
   edgeLabels,
+  markInk,
   parseSquare,
   pawnColor,
   squareFill,
@@ -103,6 +104,59 @@ describe('squareFill', () => {
 
   it("uses a square's own color when the board data gives one", () => {
     expect(squareFill({ at: 'a3', types: ['coast'], color: '#1083f6' })).toBe('#1083f6');
+  });
+});
+
+describe('markInk', () => {
+  const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const lum = (hex: string) => {
+    const [r, g, b] = rgb(hex).map((c) =>
+      c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4,
+    );
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+  };
+  const contrast = (a: string, b: string) => {
+    const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+    return (hi! + 0.05) / (lo! + 0.05);
+  };
+  /** Hue in degrees, 0 to 360. */
+  const hue = (hex: string) => {
+    const [r, g, b] = rgb(hex) as [number, number, number];
+    const max = Math.max(r, g, b);
+    const d = max - Math.min(r, g, b);
+    const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return (h * 60 + 360) % 360;
+  };
+
+  it('is white on black and black on white', () => {
+    expect(markInk('#000000')).toBe('#ffffff');
+    expect(markInk('#ffffff')).toBe('#000000');
+  });
+
+  it('is light on a darker grey and dark on a lighter grey', () => {
+    expect(lum(markInk('#3a3a3a'))).toBeGreaterThan(0.5);
+    expect(lum(markInk('#929292'))).toBeLessThan(0.1);
+    expect(lum(markInk('#cdc3c4'))).toBeLessThan(0.1);
+  });
+
+  it('turns a color to its painter’s opposite: red and green, blue and orange, yellow and purple', () => {
+    const near = (h: number, want: number) =>
+      expect(Math.abs(((h - want + 540) % 360) - 180)).toBeLessThan(25);
+    near(hue(markInk('#ff000e')), 120); // red -> green
+    near(hue(markInk('#359b35')), 0); // green -> red
+    near(hue(markInk('#1083f6')), 30); // blue -> orange
+    near(hue(markInk('#ff7900')), 230); // orange -> blue
+    near(hue(markInk('#fef200')), 295); // yellow -> purple
+    near(hue(markInk('#760c7b')), 60); // purple -> yellow
+  });
+
+  it('stands out on every square color in the board data', () => {
+    const fills = (board as unknown as Board).squares.flatMap((sq) => (sq.color ? [sq.color] : []));
+    expect(fills.length).toBeGreaterThan(10);
+    for (const fill of [...fills, '#000000', '#ffffff']) {
+      expect(markInk(fill), fill).toMatch(/^#[0-9a-f]{6}$/);
+      expect(contrast(markInk(fill), fill), fill).toBeGreaterThan(2.5);
+    }
   });
 });
 
