@@ -156,10 +156,10 @@ describe('pages', () => {
     }
   });
 
-  it('the Suggest a variant, Feedback and Licenses footer links open in a new tab', () => {
+  it('the Suggest a variant, Feedback, Chessnines.com and Licenses footer links open in a new tab', () => {
     for (const path of ['/', '/privacy', '/how-to-play']) {
       const footer = renderToStaticMarkup(<App path={path} />).split('<footer')[1] ?? '';
-      for (const name of ['Suggest a variant', 'Feedback', 'Licenses']) {
+      for (const name of ['Suggest a variant', 'Feedback', 'Chessnines.com', 'Licenses']) {
         expect(footer).toMatch(
           new RegExp(`<a href="[^"]+" target="_blank" rel="noopener noreferrer">${name}</a>`),
         );

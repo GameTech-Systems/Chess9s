@@ -30,3 +30,7 @@ export const RIGHTS_HOLDER = 'Duke Johnson';
 
 /** Where the footer's Feedback link goes: the pinned feedback post (Discussion 106, owner, 22 Nov 2026). */
 export const FEEDBACK_URL: string = `${DISCUSSIONS_URL}/106`;
+
+/** The story site (decision D17), and its press page, linked from the footer and the README. */
+export const STORY_SITE_URL: string = 'https://chessnines.com';
+export const PRESS_URL: string = `${STORY_SITE_URL}/press`;

@@ -43,6 +43,8 @@ The home page shows the released piece art from `assets/brand/`, which is All Ri
 ## Links
 
 - Play: https://chess9s.com
+- Story site: https://chessnines.com
+- Press page: https://chessnines.com/press
 - How to play: https://chess9s.com/how-to-play
 - Code and rules data: https://github.com/GameTech-Systems/Chess9s
 - Rules guide: [docs/RULES.md](../RULES.md)

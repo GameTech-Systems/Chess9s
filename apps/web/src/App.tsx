@@ -2,7 +2,13 @@ import { Suspense, useEffect, useState } from 'react';
 import { Game } from './Game';
 import { RulePicker } from './RulePicker';
 import { Builder, CreateRoom, HowToPlay, OnlineRoom, Privacy, RulesPage } from './pages';
-import { DISCUSSIONS_URL, FEEDBACK_URL, LICENSES_PATH, RIGHTS_HOLDER } from './links';
+import {
+  DISCUSSIONS_URL,
+  FEEDBACK_URL,
+  LICENSES_PATH,
+  RIGHTS_HOLDER,
+  STORY_SITE_URL,
+} from './links';
 import { parseShareLink } from './game/share';
 import { loadCustoms, saveCustoms } from './game/custom';
 import {
@@ -366,6 +372,10 @@ export function App({
         {' · '}
         <a href={FEEDBACK_URL} target="_blank" rel="noopener noreferrer">
           Feedback
+        </a>
+        {' · '}
+        <a href={STORY_SITE_URL} target="_blank" rel="noopener noreferrer">
+          Chessnines.com
         </a>
         {' · '}
         <a href={LICENSES_PATH} target="_blank" rel="noopener noreferrer">
