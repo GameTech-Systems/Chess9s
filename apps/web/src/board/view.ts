@@ -23,8 +23,9 @@ export interface Highlights {
   /** The squares of the last move, from and to. */
   lastMove?: [string, string];
   /**
-   * Squares recent moves left that are still empty, drawn with a faint X: the last move's in a
-   * 2-player game, the last two moves' in a 3-player game (owner note, 28 Nov 2026).
+   * Squares recent moves left, drawn with a faint X: the last move's in a 2-player game, the last
+   * two moves' in a 3-player game (owner note, 28 Nov 2026). A piece that has moved onto one is
+   * drawn over the X, whose arms are long enough to show around it.
    */
   vacated?: string[];
   /** Squares of the Kings in check. */

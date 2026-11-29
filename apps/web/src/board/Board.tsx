@@ -374,6 +374,9 @@ export function Board({
   );
 }
 
+/** Half the width of the vacated X, in squares; its tips (x1.41) pass the token's edge (R 38.5). */
+const VACATED_ARM = 0.38;
+
 const MARK = {
   last: '#e0b84c',
   selected: '#f4d675',
@@ -412,7 +415,8 @@ function Marks({
       ))}
       {highlights.vacated?.map((at, i) => {
         const { x, y } = centerOf(at);
-        const r = CELL * 0.3;
+        // Long enough that the arms' ends show around a piece that has moved onto the square.
+        const r = CELL * VACATED_ARM;
         // The newest move's X is a little stronger than the one before it.
         const opacity = i === 0 ? 0.42 : 0.26;
         return (

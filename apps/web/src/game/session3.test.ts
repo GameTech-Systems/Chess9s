@@ -278,7 +278,7 @@ describe('resigning in a 3-player hot-seat game (S67)', () => {
 });
 
 describe('the squares recent moves left (owner note, 28 Nov 2026)', () => {
-  it("are the last two moves' in a 3-player game, newest first, and only while empty", async () => {
+  it("are the last two moves' in a 3-player game, newest first", async () => {
     const { newModel, playFor, vacatedSquares } = await import('./session');
     let model = newModel(createRules('standard-3p'), info('standard-3p'));
     const moves: { from: string; to: string }[] = [];
@@ -287,11 +287,23 @@ describe('the squares recent moves left (owner note, 28 Nov 2026)', () => {
       moves.push(move);
       model = playFor(model, move);
     }
-    const expected = [moves[2]!.from, moves[1]!.from].filter(
-      (at, i, all) => all.indexOf(at) === i && model.game.position[at] === undefined,
-    );
+    const expected = [moves[2]!.from, moves[1]!.from].filter((at, i, all) => all.indexOf(at) === i);
     expect(vacatedSquares(model.game)).toEqual(expected);
     expect(highlights(model).vacated).toEqual(expected);
     expect(expected.length).toBeGreaterThan(0);
+  });
+
+  it('keep a square a piece has since moved onto, so its X shows around that piece', async () => {
+    const { vacatedSquares } = await import('./session');
+    // The older move left c3; the newest move left d4 and landed on c3.
+    const game = {
+      rules: { players: 3 },
+      moves: [
+        { from: 'c3', to: 'c5' },
+        { from: 'd4', to: 'c3' },
+      ],
+      position: { c3: { piece: 'knight', side: 'dark' } },
+    } as unknown as Parameters<typeof vacatedSquares>[0];
+    expect(vacatedSquares(game)).toEqual(['d4', 'c3']);
   });
 });

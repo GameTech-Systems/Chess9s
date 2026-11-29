@@ -391,7 +391,8 @@ const VACATED_MOVES = { 2: 1, 3: 2 } as const;
 
 /**
  * The squares the most recent moves left (the last move in a 2-player game, the last two in a
- * 3-player game), newest first, without any square a piece now stands on.
+ * 3-player game), newest first. A square a piece has since moved onto stays in the list: the
+ * board draws the piece over the X, so the arms still show around it.
  */
 export function vacatedSquares(game: GameState): string[] {
   const n = VACATED_MOVES[game.rules.players];
@@ -399,7 +400,7 @@ export function vacatedSquares(game: GameState): string[] {
     .slice(-n)
     .reverse()
     .map((m) => m.from);
-  return [...new Set(from)].filter((at) => game.position[at] === undefined);
+  return [...new Set(from)];
 }
 
 /** What the board shows besides the pieces. */
