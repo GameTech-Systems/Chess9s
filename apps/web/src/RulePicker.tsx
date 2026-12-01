@@ -62,7 +62,7 @@ export const THREE_PLAYER_WINS: { side: string; line: string }[] = [
   },
   {
     side: 'The last King',
-    line: 'Alone against the Dragon, win by checkmating the Tail or capturing both Dragon Heads, the Sun and the Moon.',
+    line: 'Alone against the Dragon, win by capturing both Dragon Heads, the Sun and the Moon, and checkmating the Tail. In Easy Start, either one is enough.',
   },
 ];
 

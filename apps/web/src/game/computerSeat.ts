@@ -110,8 +110,13 @@ export class ComputerSeat {
             this.sentFor = position;
           }
         },
-        this.deps.level ??
-          (game.rules.players === 3 ? levelOf(game, {}, this.deps.seat) : DEFAULT_LEVEL_2P),
+        game.rules.players === 3
+          ? levelOf(
+              game,
+              this.deps.level ? { [this.deps.seat]: this.deps.level } : {},
+              this.deps.seat,
+            )
+          : (this.deps.level ?? DEFAULT_LEVEL_2P),
       );
     }, BOT_DELAY_MS);
   }

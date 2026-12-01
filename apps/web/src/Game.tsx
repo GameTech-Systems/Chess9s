@@ -18,6 +18,7 @@ import {
 import {
   DEFAULT_LEVEL_2P,
   LEVELS,
+  LEVELS_3P,
   LEVEL_HELP,
   canToggleBot,
   followSeat,
@@ -85,7 +86,10 @@ const VIEWS: { id: View; label: string; players: 2 | 3 }[] = [
 const pretty = (id: string) => id.replace(/-/g, ' ');
 
 /** "Computer levels: Random plays any legal move; Easy looks one move ahead; …". */
-const levelHelp = `Computer levels: ${LEVELS.map((l) => `${l} ${l === 'Random' ? 'plays ' : ''}${LEVEL_HELP[l]}`).join('; ')}.`;
+const helpFor = (levels: readonly Level[]) =>
+  `Computer levels: ${levels.map((l) => `${l} ${l === 'Random' ? 'plays ' : ''}${LEVEL_HELP[l]}`).join('; ')}.`;
+const levelHelp = helpFor(LEVELS);
+const levelHelp3p = helpFor(LEVELS_3P);
 const title = (id: string) => id.charAt(0).toUpperCase() + id.slice(1);
 
 /** Lost piece types with counts: "pawn ×3, rook". */
@@ -723,7 +727,7 @@ export function Game({
 
         {three && (
           <>
-            <p className="facts small">{levelHelp}</p>
+            <p className="facts small">{levelHelp3p}</p>
             {hardNote && <p className="facts small">{HARD_REDUCED_NOTE}</p>}
             <Labeled label="Computer plays as">
               {game.order.map((side) => (
@@ -742,7 +746,7 @@ export function Game({
               .filter((side) => bots.includes(side))
               .map((side) => (
                 <Labeled key={side} label={`${title(side)} computer level`}>
-                  {LEVELS.map((level) => (
+                  {LEVELS_3P.map((level) => (
                     <button
                       key={level}
                       type="button"

@@ -9,6 +9,8 @@ import {
   canToggleBot,
   followSeat,
   levelOf,
+  LEVELS_3P,
+  forThreePlayer,
   toggleBot,
   undoForHuman,
 } from './bots';
@@ -106,11 +108,25 @@ describe('the computer levels', () => {
     expect(LEVELS).toEqual(['Random', 'Easy', 'Medium', 'Hard']);
   });
 
-  it('start on Easy for the Dragon (D59, the greedy player) and on Medium for the Kinged seats', () => {
+  it('offer only Random and Hard in 3-player games, because depth 1 and 2 are lopsided (D106, D107)', () => {
+    expect(LEVELS_3P).toEqual(['Random', 'Hard']);
+  });
+
+  it('start on Random for the Dragon and on Hard for the Kinged seats (D107, provisional)', () => {
     const { game } = fresh();
-    expect(levelOf(game, {}, 'dragon')).toBe('Easy');
-    expect(levelOf(game, {}, 'dark')).toBe('Medium');
-    expect(levelOf(game, {}, 'light')).toBe('Medium');
+    expect(levelOf(game, {}, 'dragon')).toBe('Random');
+    expect(levelOf(game, {}, 'dark')).toBe('Hard');
+    expect(levelOf(game, {}, 'light')).toBe('Hard');
+  });
+
+  it('read an Easy or Medium saved for a 3-player seat as Random or Hard', () => {
+    const { game } = fresh();
+    expect(forThreePlayer('Easy')).toBe('Random');
+    expect(forThreePlayer('Medium')).toBe('Hard');
+    expect(forThreePlayer('Random')).toBe('Random');
+    expect(forThreePlayer('Hard')).toBe('Hard');
+    expect(levelOf(game, { dragon: 'Medium', dark: 'Easy' }, 'dragon')).toBe('Hard');
+    expect(levelOf(game, { dragon: 'Medium', dark: 'Easy' }, 'dark')).toBe('Random');
   });
 
   it('are what was chosen for a seat', () => {

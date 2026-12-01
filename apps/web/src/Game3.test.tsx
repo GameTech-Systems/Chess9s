@@ -399,22 +399,47 @@ describe('the computer in 3-player games (S58)', () => {
     for (const label of ['Dark', 'Light', 'Dragon']) {
       expect(html).toMatch(new RegExp(`aria-pressed="false"[^>]*>${label}<`));
     }
-    for (const level of ['Random', 'Easy', 'Medium', 'Hard']) expect(html).toContain(level);
+    for (const level of ['Random', 'Hard']) expect(html).toContain(level);
+    for (const level of ['Easy', 'Medium']) expect(html).not.toContain(level);
     expect(html).not.toContain('computer level"');
     expect(html).not.toContain('aria-label="Opponent"');
   });
 
-  it("offers each computer seat's level: Easy for the Dragon, Medium for a Kinged seat (S62)", () => {
+  it("offers each computer seat's level: only Random and Hard; Random for the Dragon, Hard for a Kinged seat (D107)", () => {
     const { game } = fresh();
     const store = memory();
     saveGuest(store, { game, mode: 'hot-seat', bots: ['dragon', 'dark'] });
     const html = renderToStaticMarkup(<Game store={store} ruleset={info('standard-3p')} />);
     const group = (seat: string) =>
       html.match(new RegExp(`aria-label="${seat} computer level">(.*?)</div>`))?.[1] ?? '';
-    expect(group('Dragon')).toMatch(/aria-pressed="true"[^>]*>Easy</);
-    expect(group('Dragon')).toMatch(/aria-pressed="false"[^>]*>Medium</);
-    expect(group('Dark')).toMatch(/aria-pressed="true"[^>]*>Medium</);
+    expect(group('Dragon')).toMatch(/aria-pressed="true"[^>]*>Random</);
+    expect(group('Dragon')).toMatch(/aria-pressed="false"[^>]*>Hard</);
+    expect(group('Dark')).toMatch(/aria-pressed="true"[^>]*>Hard</);
+    for (const seat of ['Dragon', 'Dark']) {
+      expect(group(seat)).not.toMatch(/>Easy</);
+      expect(group(seat)).not.toMatch(/>Medium</);
+    }
+    expect(html).toContain(
+      'Computer levels: Random plays any legal move; Hard looks three moves ahead',
+    );
+    expect(html).not.toContain('Easy looks one move ahead');
     expect(html).not.toContain('Light computer level');
+  });
+
+  it('shows a level an earlier version saved as the nearest one offered: Easy as Random, Medium as Hard', () => {
+    const { game } = fresh();
+    const store = memory();
+    saveGuest(store, {
+      game,
+      mode: 'hot-seat',
+      bots: ['dragon', 'dark'],
+      levels: { dragon: 'Medium', dark: 'Easy' },
+    });
+    const html = renderToStaticMarkup(<Game store={store} ruleset={info('standard-3p')} />);
+    const group = (seat: string) =>
+      html.match(new RegExp(`aria-label="${seat} computer level">(.*?)</div>`))?.[1] ?? '';
+    expect(group('Dragon')).toMatch(/aria-pressed="true"[^>]*>Hard</);
+    expect(group('Dark')).toMatch(/aria-pressed="true"[^>]*>Random</);
   });
 
   it('restores a level chosen for a computer seat', () => {

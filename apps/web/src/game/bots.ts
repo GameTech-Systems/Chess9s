@@ -2,9 +2,10 @@
 // decision D59): the Dragon is the usual one, and at most two seats go to the computer so that a
 // person is always playing. Levels are playing strength only, not rules:
 //   Random  any legal move;
-//   Easy    one move ahead (2 players: the search to depth 1; 3 players: the S58 greedy player);
-//   Medium  the search to depth 2 (3 players: played paranoid, S62);
-//   Hard    the search to depth 3.
+//   Easy    one move ahead (2 players only; 3-player seats read it as Random);
+//   Medium  the search to depth 2 (2 players only; 3-player seats read it as Hard);
+//   Hard    the search to depth 3 (3 players: played paranoid, S62).
+// A 3-player seat offers only Random and Hard (D106, D107).
 // Every search scores a checkmate above any material, the fastest first, and follows captures past
 // its depth (quiescence), so from Easy up the computer takes a mate it sees and keeps its pieces
 // out of reach of a capture it sees.
@@ -14,6 +15,12 @@ import { canUndo, undo, type Model } from './session';
 /** The computer's levels, weakest first, for 2- and 3-player games. */
 export const LEVELS = ['Random', 'Easy', 'Medium', 'Hard'] as const;
 export type Level = (typeof LEVELS)[number];
+
+/**
+ * The levels a 3-player computer seat offers (owner, 1 Dec 2026, D106 and D107): Random and Hard.
+ * Depth 1 and 2 leave the seat before the Dragon lopsided, so they are not offered there.
+ */
+export const LEVELS_3P = ['Random', 'Hard'] as const;
 
 /** What each level does, in plain words, for the game screen. */
 export const LEVEL_HELP: Record<Level, string> = {
@@ -37,13 +44,26 @@ export const isLevel = (x: unknown): boolean => asLevel(x) !== undefined;
 /** The 2-player computer's level until one is chosen: the strength it had before levels. */
 export const DEFAULT_LEVEL_2P: Level = 'Medium';
 
-/** A computer seat's level: as chosen, else Easy for the Dragon (owner, D59) and Medium for the others. */
+/**
+ * The 3-player level nearest to `level`: Easy plays as Random and Medium as Hard, for a game or
+ * room saved before 3-player seats offered only Random and Hard.
+ */
+export function forThreePlayer(level: Level): (typeof LEVELS_3P)[number] {
+  return level === 'Random' || level === 'Easy' ? 'Random' : 'Hard';
+}
+
+/**
+ * A computer seat's level: as chosen, else Random for the Dragon and Hard for the others (D107,
+ * provisional: the nearest to the earlier Easy and Medium). Only Random and Hard are ever returned.
+ */
 export function levelOf(
   game: Pick<GameState, 'rules' | 'order'>,
   levels: Readonly<Record<string, Level>>,
   seat: string,
 ): Level {
-  return levels[seat] ?? (three(game.rules, game.order).dragon === seat ? 'Easy' : 'Medium');
+  const chosen = levels[seat];
+  if (chosen) return forThreePlayer(chosen);
+  return three(game.rules, game.order).dragon === seat ? 'Random' : 'Hard';
 }
 
 /** Most seats the computer may play. */
