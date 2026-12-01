@@ -4,6 +4,7 @@ Updated 2026-12-01 by S110 (Sonnet 5.5 · medium). `/end-session` rewrites this 
 
 ## State
 - S110 (1 Dec) done: (a) `scripts/check-bindings.mjs` runs first in `pnpm build` (CI and the deploy) and fails if ROOM_LIMIT, SOCKET_LIMIT or INFO_LIMIT is missing at the top level, in any `env.*` or in `previews` (D103; runtime `within()` unchanged). (b) Unknown paths show "Page not found" with a link to the game and `<meta name="robots" content="noindex">` while shown (I47, issue #97). The host still answers 200 with the home shell, so crawlers that do not run JavaScript still see the home tags. (c) The regression map is in `docs/audits/2026-11-30/SUMMARY.md`; new tests: `rules/per-ruleset.test.ts` (castling, promotion, check, mate under all 12 current rulesets) and `apps/web/src/game/oldVersions.test.ts` (records and share links under archived versions). 3,355 tests pass; typecheck, lint, validate:rules, build, check-dist, worker:check and worker:e2e green.
+- S99 started 1 Dec, no tester reports yet (S29 still running); shipped meanwhile: the explainer board no longer overlaps its text (I55); the explainer's last-King line matches the rulesets (I56, Easy Start keeps either/or); 3-player computer seats offer Simple, Medium (greedy) and Hard (D107; Dragon starts on Medium, Kinged seats on Hard, provisional); Standard (3-player)'s rules page shows its full depth-3 run, 31.0 / 32.2 / 36.8 (D106; I38 closed). Ledger synced (S105 to S110 done, I46 to I48 and I51 to I55 resolved).
 - D104 (robots.txt): the owner says the Cloudflare setting is done. Not checked from here.
 - Phase 7. Soft launch is next: testers can be invited (S29, owner). Good Practice (3-player) is `draft-3p` 0.5.0; its full balance run is still to do.
 - Not checked: Hard on real phones; lessons by touch; link previews on real sites; Safari, Firefox, a real screen reader (I50).
@@ -23,7 +24,7 @@ Start with: `/start-session S99`
 - axe-core is MPL-2.0, so it stays out of the dependencies. Approve the lesson texts and the Hard notice; default: they ship as written.
 - Optional: Cloudflare NEL `report-to`; Repository admin bypass on the `main` ruleset; delete branch `claude/hopeful-feynman-1s0wcg`.
 - Pin the feedback post; recruit testers (S29) by `docs/LAUNCH.md`; run the screen-reader checklist with a tester who uses one. Approve the press page contact line and the post drafts.
-- Carried over: OpenRouter credits, turn-cycle direction, S74/0020 readings, held-setting rule, Easy Start calls, clock readings, S53 defaults, draw-offer default, flag rule, favicon, Ting Yang art, the "hollow tetrahedral bases" line, larger source PNGs, security.txt renewal before 2027-11-01, D10 vs the pinned Sonnet.
+- Carried over: OpenRouter credits, S74/0020 readings, held-setting rule, Easy Start calls, clock readings, S53 defaults, draw-offer default, flag rule, favicon, Ting Yang art, the "hollow tetrahedral bases" line, larger source PNGs, security.txt renewal before 2027-11-01, D10 vs the pinned Sonnet.
 
 ## Notes for Claude
 - Read `docs/decisions/LEDGER-SNAPSHOT.md` for decisions; its precedence line says what wins.
