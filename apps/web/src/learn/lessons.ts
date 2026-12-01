@@ -141,7 +141,7 @@ export const LESSONS: Lesson[] = [
     text: 'A King that is attacked is in check, and must get out of it. If it cannot, that is checkmate, and the game is won.',
     task: 'Checkmate the dark King on i9: find the Rook move that attacks it with no way out.',
     hint: "Look at rank 9: the King's own pawns block its other squares. Which Rook move gives check along it?",
-    after: 'Checkmate. The King is attacked, and has nowhere to go. Light wins.',
+    after: 'The dark King is attacked and has nowhere to go.',
     base: 'bare',
     pieces: {
       f1: light('king'),
