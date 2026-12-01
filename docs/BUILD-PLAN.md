@@ -559,7 +559,7 @@ Done when: the warm-up, the single-request rule and the time limit have tests; t
 ### S29 — Outside testers (soft launch) · Owner · `doing`
 Starts once S104 to S107 ship (D105). Continues on the final build: five to ten testers, including one 3-player room and one offline game on a phone, feedback through Discussions. Gate 2 in `docs/LAUNCH.md`.
 
-### S110 — Hardening and test gaps · Sonnet 5.5 · medium · `todo`
+### S110 — Hardening and test gaps · Sonnet 5.5 · medium · `done`
 (a) D103: the deploy build and CI fail if ROOM_LIMIT, SOCKET_LIMIT or INFO_LIMIT is missing from the production config (top level and every environment in wrangler.jsonc). Today `within()` in apps/worker/src/index.ts lets requests through when a limiter is absent. Find where Workers Builds runs its build command and put the check there too. (b) Issue #97: a not-found page for unknown paths (status 200, `noindex`, a link to the game); known paths unchanged. (c) Map the audit's regression list to named tests, write the missing ones, and add the map to docs/audits/2026-11-30/SUMMARY.md: castling, promotion, check and checkmate under each listed ruleset; 3-player turn order and endings; reconnecting to a room; clocks and running out of time; a game record and a share link made under an older ruleset version still open and replay (an archived version such as draft-3p 0.4.0); the offline reload and an update waiting mid-game.
 Done when: a test fails when a binding is removed; the not-found page works; every row of the map names a test; tests pass.
 
