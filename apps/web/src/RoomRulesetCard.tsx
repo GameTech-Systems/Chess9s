@@ -6,6 +6,7 @@ import {
   findRuleset,
   rulesetValues,
   statusLabel,
+  statusMeaning,
 } from './game/rules';
 
 /** The ruleset of a room as the pages that show it before play name it. */
@@ -50,7 +51,11 @@ export function RoomRulesetCard({
           </span>
         )}
       </div>
-      {custom && <p className="facts small">A ruleset the creator built</p>}
+      {status && (
+        <p className="facts small" data-status-meaning="">
+          {custom ? 'A ruleset the creator built' : statusMeaning(status)}
+        </p>
+      )}
       {custom && (
         <>
           <p className="facts">

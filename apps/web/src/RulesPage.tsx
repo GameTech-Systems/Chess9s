@@ -6,6 +6,7 @@ import {
   listRulesets,
   settingsVsStandard,
   statusLabel,
+  statusMeaning,
   type RulesetInfo,
   type Setting,
 } from './game/rules';
@@ -151,6 +152,9 @@ export function RulesPage({
             {statusLabel(info.status, info.custom)}
           </span>
         </h2>
+        <p className="meta" data-status-meaning="">
+          {statusMeaning(info.status, info.custom)}
+        </p>
         <p className="meta">
           {info.players} players
           {info.defaultFor === 2 && ' · the default ruleset'}

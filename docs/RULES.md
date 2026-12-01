@@ -40,7 +40,7 @@ The board is 9 by 9: the Coast column (A) plus an 8-column checkered board (B to
   8   Moon p* p  p  p  p  p  p* p
   7        .  *  .  .  .  *  .  .
   6        .  .  *  .  *  .  .  .
-  5   Tail ~  ~  ~  E5 ~  ~  ~  I5     void; E5 center; I5 Ting Yang
+  5   Tail ~  ~  ~  E5 ~  ~  ~  I5     void; E5 center; I5 Phoenix Nest
   4        .  .  *  .  *  .  .  .
   3        .  *  .  .  .  *  .  .
   2   Sun  p* p  p  p  p  p  p* p
@@ -56,7 +56,7 @@ The board is 9 by 9: the Coast column (A) plus an 8-column checkered board (B to
 | A5 | The Dragon Tail's start. In 3-player games, the exit for each Coast piece's first emergence | Coast pieces, Kings and Queens |
 | Void: B5, C5, D5, F5, G5, H5 | Gray row between the halves | Any piece except a Queen |
 | E5, center | Green center of the board | The 3 dragons only: both Dragon Heads and the Dragon Tail |
-| I5, Ting Yang | Marked end square of row 5 | Any piece; one of the Tail's three squares |
+| I5, Phoenix Nest | Marked end square of row 5 | Any piece; one of the Tail's three squares |
 | Pawn-safe zones | 6 color pairs mirrored across the void: B2/B8, C3/C7, D4/D6, F4/F6, G3/G7, H2/H8 | Any piece; safe only for the matching pawn after it crosses the void |
 
 Coordinates follow regular chess: files A to I left to right from the Coast, ranks 1 to 9 from the light side. The board is a mirror image across rank 5, so both sides start with identical positions. Kings start on F1 and F9 (dark squares) and Queens on E1 and E9 (white squares).
@@ -77,7 +77,7 @@ Rooks, Knights and Bishops move exactly as in regular chess, except that Rooks a
 ### Queen
 
 - The Queen moves as in chess, but she can never land on or pass through the void squares B5, C5, D5, F5, G5 and H5. Two options, off by default: she may pass over empty void squares (`queen.canCrossVoid`), and she may stop on one (`queen.canStandOnVoid`). They replace `queen.canEnterVoid`, which turned both on at once.
-- She has three ways across the void: A5 on the Coast, the center E5, and the Ting Yang square I5. Each is open only when empty (`queen.voidCrossings`).
+- She has three ways across the void: A5 on the Coast, the center E5, and the Phoenix Nest square I5. Each is open only when empty (`queen.voidCrossings`).
 - At E5 she may only pass over, in a straight line, and continue on the far side. She can never stop on E5, and if a dragon is on E5 that crossing is closed. Lines through E5: the E-file and the two diagonals D4 to F6 and F4 to D6.
 - She may enter the Coast and may stop on A5 or I5, crossing along the A-file through A5 or the I-file through I5.
 - **Option, off by default** (`queen.pawnSwap`): once per game, a Queen may trade squares with her green pawn, the pawn that starts on E2 (light) or E8 (dark). The swap uses her turn and may be made at any time, but only when both pieces may legally stand on their new squares: the Queen not on a barred void square, the pawn not on its own back rank, and her King not left in check. A pawn swapped onto its promotion rank promotes at once.

@@ -59,6 +59,20 @@ export function statusLabel(status: Ruleset['status'], custom = false): string {
   )[status];
 }
 
+/** One line on what a status means (D100): shown beside its label wherever the label shows. */
+export function statusMeaning(status: Ruleset['status'], custom = false): string {
+  if (custom) return 'Built by a player, kept in this browser.';
+  return (
+    {
+      candidate: 'Computer self-play found the sides even. Human playtests come next.',
+      experimental: 'Still being tested. It may change.',
+      official: 'Adopted after public discussion.',
+      proposed: 'Suggested by a player. Not tested yet.',
+      deprecated: 'No longer offered. Older games still replay.',
+    } as const
+  )[status];
+}
+
 /** What the picker shows about a ruleset, and what is recorded with a game. */
 export interface RulesetInfo {
   id: string;

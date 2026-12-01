@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { settingsVsStandard, statusLabel, type RulesetInfo } from './game/rules';
+import { settingsVsStandard, statusLabel, statusMeaning, type RulesetInfo } from './game/rules';
 import { RULES_DOC_URL, rulesPath } from './links';
 
 /** What every 2-player game shares; the ruleset's own settings follow. */
@@ -103,6 +103,9 @@ export function RulesScreen({
           <span className="badge" data-status={ruleset.status}>
             {statusLabel(ruleset.status, ruleset.custom)}
           </span>
+        </p>
+        <p className="meta" data-status-meaning="">
+          {statusMeaning(ruleset.status, ruleset.custom)}
         </p>
         {ruleset.description && <p>{ruleset.description}</p>}
         <h3>How to play</h3>

@@ -29,6 +29,7 @@ import {
   createRulesFor,
   listRulesets,
   statusLabel,
+  statusMeaning,
   type RulesetInfo,
 } from './game/rules';
 import {
@@ -822,7 +823,8 @@ export function Game({
         </button>
 
         <p className="facts small">
-          {ruleset.name} · {statusLabel(ruleset.status, ruleset.custom)}
+          {ruleset.name} · {statusLabel(ruleset.status, ruleset.custom)}:{' '}
+          {statusMeaning(ruleset.status, ruleset.custom)}
           {ruleset.custom && ' · kept in this browser'}
         </p>
 
