@@ -10,6 +10,7 @@ import {
   followSeat,
   levelOf,
   LEVELS_3P,
+  LEVEL_LABEL_3P,
   forThreePlayer,
   toggleBot,
   undoForHuman,
@@ -108,25 +109,27 @@ describe('the computer levels', () => {
     expect(LEVELS).toEqual(['Random', 'Easy', 'Medium', 'Hard']);
   });
 
-  it('offer only Random and Hard in 3-player games, because depth 1 and 2 are lopsided (D106, D107)', () => {
-    expect(LEVELS_3P).toEqual(['Random', 'Hard']);
+  it('offer three levels in 3-player games, labelled Simple, Medium and Hard (D107)', () => {
+    // The stored ids stay Random, Easy (the greedy player) and Hard; Medium (depth 2) is not offered.
+    expect(LEVELS_3P).toEqual(['Random', 'Easy', 'Hard']);
+    expect(LEVEL_LABEL_3P).toEqual({ Random: 'Simple', Easy: 'Medium', Hard: 'Hard' });
   });
 
-  it('start on Random for the Dragon and on Hard for the Kinged seats (D107, provisional)', () => {
+  it('start on the greedy Medium for the Dragon (D59) and on Hard for the Kinged seats (provisional)', () => {
     const { game } = fresh();
-    expect(levelOf(game, {}, 'dragon')).toBe('Random');
+    expect(levelOf(game, {}, 'dragon')).toBe('Easy');
     expect(levelOf(game, {}, 'dark')).toBe('Hard');
     expect(levelOf(game, {}, 'light')).toBe('Hard');
   });
 
-  it('read an Easy or Medium saved for a 3-player seat as Random or Hard', () => {
+  it('read a depth-2 Medium saved for a 3-player seat as Hard, and keep the rest', () => {
     const { game } = fresh();
-    expect(forThreePlayer('Easy')).toBe('Random');
-    expect(forThreePlayer('Medium')).toBe('Hard');
     expect(forThreePlayer('Random')).toBe('Random');
+    expect(forThreePlayer('Easy')).toBe('Easy');
+    expect(forThreePlayer('Medium')).toBe('Hard');
     expect(forThreePlayer('Hard')).toBe('Hard');
     expect(levelOf(game, { dragon: 'Medium', dark: 'Easy' }, 'dragon')).toBe('Hard');
-    expect(levelOf(game, { dragon: 'Medium', dark: 'Easy' }, 'dark')).toBe('Random');
+    expect(levelOf(game, { dragon: 'Medium', dark: 'Easy' }, 'dark')).toBe('Easy');
   });
 
   it('are what was chosen for a seat', () => {

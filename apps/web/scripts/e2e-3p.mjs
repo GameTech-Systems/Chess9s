@@ -10,8 +10,8 @@
 //   Light-Handed Dragon (light-3p, S74): the four captured with both Kings in (the Dragon out, the
 //   Tail to stone where it stands); then a game to the Dragon's loss in the duel (the four).
 // Then a hot-seat game against a computer Dragon (S58): two people click their moves and the
-// Dragon answers each round at Random (3-player seats offer only Random and Hard, D107); then it
-// is switched to Hard and answers a round looking ahead; undo takes its reply back too. Desktop and Pixel 7 width.
+// greedy Dragon answers each round (Medium; 3-player seats offer Simple, Medium and Hard, D107);
+// then it is switched to Hard and answers a round looking ahead; undo takes its reply back too. Desktop and Pixel 7 width.
 // Then a game in which Light resigns (S67): a cancelled and a confirmed Resign, a reload, and Dark
 // and the Dragon play on to the Dragon's checkmate; the saved record opens again with the
 // resignation in it. Desktop and Pixel 7 width.
@@ -260,6 +260,14 @@ async function play(browser, options, size, spec) {
       { timeout: TIMEOUT },
     );
     if (i === 0) {
+      // The live region updates a moment after the move list does: wait for it (a flake, S108).
+      await page
+        .waitForFunction(
+          () => /to move\.$/.test(document.querySelector('[data-announcer]')?.innerText ?? ''),
+          null,
+          { timeout: 3000 },
+        )
+        .catch(() => {});
       const said = await announced(page);
       check(
         /^\w+ [\w ]+ [a-i][1-9] to [a-i][1-9]\..* to move\.$/.test(said),
@@ -375,14 +383,15 @@ async function playComputerDragon(browser, options, size) {
   const pressed = (name) =>
     level.getByRole('button', { name, exact: true }).getAttribute('aria-pressed');
   check(
-    (await pressed('Random')) === 'true' &&
+    (await pressed('Medium')) === 'true' &&
+      (await pressed('Simple')) === 'false' &&
       (await pressed('Hard')) === 'false' &&
-      (await level.getByRole('button').count()) === 2,
-    `${label}: the computer Dragon starts on Random, Hard on offer, no other level`,
+      (await level.getByRole('button').count()) === 3,
+    `${label}: the computer Dragon starts on Medium, Simple and Hard on offer, no other level`,
   );
   await shot(page, `${size.replace(/\W+/g, '')}-computer-dragon-1-start`);
 
-  // Three rounds at Random, then one at Hard, or until the game ends: the people click, the
+  // Three rounds at Medium, then one at Hard, or until the game ends: the people click, the
   // Dragon answers by itself.
   let played = 0;
   let dragonMoves = 0;
