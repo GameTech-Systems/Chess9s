@@ -102,28 +102,22 @@ Precedence: the owner's brief in the session, then `CLAUDE.md` and the accepted 
 | D94 | Measuring the launch | No analytics script: Cloudflare dashboard (requests, Durable Object counts, errors), Discussions, issues, submitted rulesets | decided, default | S102 |
 | D95 | Add GameTypeBrand@gmail.com to security.txt and SECURITY.md as a second contact? | Yes, add it as a second Contact Owner note: Owner, S98: fine to list it. Added as a second Contact after GitHub private reporting. | decided, CHANGED | S98 |
 | D96 | Confirm the Cloudflare rate-limiting binding on the account's plan, and add a dashboard rate-limit rule and usage alerts | Confirm after the first deploy and add the rule and alerts Owner note: Free plan. Binding checked 22 Nov 2026: 429 after 60 room-info requests from one address. Dashboard rate-limit rule in place. No usage alerts on Free: weekly dashboard check instead. Workers Logs off. | decided, default | S98 |
-| D97 | Room and socket limits (10 rooms, 30 sockets, 60 room-info requests a minute per address; 20 messages a second, burst 40) | Keep the provisional values | OPEN, default applies | S99 |
+| D97 | Room and socket limits (10 rooms, 30 sockets, 60 room-info requests a minute per address; 20 messages a second, burst 40) | Keep the provisional values | decided, default | S99 |
 | D98 | Privacy wording: requests counted by IP address for one minute; the address never stored | Keep as written | decided, default | S97 |
 | D99 | Good Practice is Standard with a 2-square King, for 2 and 3 players | Both player counts: Standard plus a 2-square King: draft-3p 0.5.0 copies Standard (3-player) and sets king.range to 2 | decided, default | S99 |
 | D100 | How the game explains ruleset status (Balance-tested, In testing, Official) | Keep the short labels and add a one-line meaning beside each: Balance-tested: 'Computer self-play found the sides even. Human playtests come next.' In testing: 'Still being tested. It may change.' Official: 'Adopted after public discussion.' | decided, default | S105 |
 | D101 | When the computer's Hard level is slow on phones | Measure first; if over 3 s a move at 4x CPU slowdown, browser play stops Hard at its best move after 3 s: Simulations and benchmarks keep the fixed node cap, so their results stay repeatable (D59). | decided, default | S107 |
 | D102 | Hard without a Web Worker (the main-thread fallback) | Hard plays at Medium's settings there, and says so: Keeps the page responsive on old browsers. | decided, default | S107 |
-| D103 | A missing rate-limit binding | The deploy build and CI fail; runtime unchanged: A missing binding can't reach production unnoticed. Owner note: left to Claude, who picked this option. | decided, default | S110 |
-| D104 | AI assistants and chess9s.com's robots.txt | Allow assistants that fetch for a person; keep AI training crawlers blocked: set by the owner in Cloudflare's AI Crawl Control. | decided, default | S109 |
-| D105 | Guided first game before testers? | S104 to S107 ship before testers are invited | decided, default | S29 |
+| D103 | A missing rate-limit binding | The deploy build and CI fail; runtime unchanged: A missing binding can't reach production unnoticed. Owner note: Owner, 30 Nov: not sure; Claude to decide. Claude's pick: option 1 (the deploy build and CI fail; runtime unchanged). In plain terms: the three Cloudflare settings that cap how fast one address can make rooms are in place today. The risk is a future config edit dropping one by accident, which would silently remove that cap. A check that stops the deploy catches that before it reaches players, and nothing changes for players now. Refusing rooms at runtime would instead break online play for everyone until it's fixed. | decided, default | S110 |
+| D104 | AI assistants and chess9s.com's robots.txt | Allow assistants that fetch for a person; keep AI training crawlers blocked: People who ask an AI about Chess Nines get answers from the site. Content-Signal ai-train=no stays. | decided, default | S109 |
+| D105 | Guided first game before testers? | S104 to S107 ship before testers are invited: Newcomers test the guided game and phones get the fixes first. About four Code sessions. | decided, default | S29 |
 
-## Open issues (13)
+## Open issues (7)
 
 - I23 (med): ChessNines role already answered
 - I27 (med): Claude can't change repo settings from chat
 - I35 (low): Durable Objects and Cloudflare preview builds
 - I36 (low): Greedy Easy Start Dragon loses its Tail within about 9 plies
 - I38 (high): At depth 2 the Kinged seat that moves just before the Dragon collapses (light, under clockwise order)
-- I46 (low): Arrow keys between board squares
-- I47 (low): A not-found page for unknown paths
-- I48 (low): Warm up the computer's worker when a computer game opens
 - I49 (low): Manifest shortcuts
 - I50 (low): Accessibility not checked in Safari, Firefox or with a screen reader
-- I51 (high): www.chess9s.com answers Cloudflare's 404
-- I52 (high): http://chess9s.com serves the page instead of redirecting to HTTPS
-- I53 (high): Cloudflare injects its Web Analytics beacon into the home page
