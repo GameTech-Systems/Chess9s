@@ -70,11 +70,26 @@ describe('error screen', () => {
 });
 
 describe('pages', () => {
-  it('routes /privacy, with or without a trailing slash; anything else is the game', () => {
+  it('routes /privacy, with or without a trailing slash; the root is the game', () => {
     expect(pageOf('/privacy')).toBe('privacy');
     expect(pageOf('/privacy/')).toBe('privacy');
     expect(pageOf('/')).toBe('game');
-    expect(pageOf('/no/such/page')).toBe('game');
+    expect(pageOf('')).toBe('game');
+  });
+
+  it('an unknown path is the not-found page (I47, S110): status 200, noindex, a link to the game', () => {
+    for (const path of ['/no/such/page', '/room', '/rules', '/privacy/x', '/index.html'])
+      expect(pageOf(path), path).toBe('notfound');
+    const html = renderToStaticMarkup(<App path="/no/such/page" />);
+    expect(html).toContain('Page not found');
+    expect(html).toContain('<meta name="robots" content="noindex"');
+    expect(html).toMatch(/<a href="\/"[^>]*>Back to the game<\/a>/);
+    expect(html).not.toContain('Play against the computer');
+    expect(titleOf('notfound')).toBe('Page not found · Chess Nines');
+    expect(canonicalOf('/no/such/page')).toBe('https://chess9s.com/');
+    // Known pages carry no robots tag.
+    expect(renderToStaticMarkup(<App path="/privacy" />)).not.toContain('name="robots"');
+    expect(renderToStaticMarkup(<App path="/" />)).not.toContain('name="robots"');
   });
 
   it("routes /rules/<ruleset id> to that ruleset's rules page", () => {
@@ -283,12 +298,10 @@ describe('board image', () => {
 });
 
 describe('no Tournaments page (D86)', () => {
-  it('sends /tournament to the home page, with or without a trailing slash', () => {
-    expect(pageOf('/tournament')).toBe('game');
-    expect(pageOf('/tournament/')).toBe('game');
-    expect(renderToStaticMarkup(<App path="/tournament" />)).toBe(
-      renderToStaticMarkup(<App path="/" />),
-    );
+  it('/tournament is an unknown path: the not-found page, with a link to the game (I47)', () => {
+    expect(pageOf('/tournament')).toBe('notfound');
+    expect(pageOf('/tournament/')).toBe('notfound');
+    expect(renderToStaticMarkup(<App path="/tournament" />)).toContain('Page not found');
   });
 
   it('has no tournament link or wording on any page', () => {
@@ -320,7 +333,7 @@ describe('online play pages (S53)', () => {
     expect(roomCodeOf('/room/k7rx2m/')).toBe('K7RX2M');
     expect(roomCodeOf('/room/')).toBeUndefined();
     expect(roomCodeOf('/privacy')).toBeUndefined();
-    expect(pageOf('/room/')).toBe('game');
+    expect(pageOf('/room/')).toBe('notfound');
   });
 
   it('the room page starts by looking for the room, under the Online heading', () => {
