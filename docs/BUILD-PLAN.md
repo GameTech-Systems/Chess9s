@@ -536,12 +536,40 @@ D91 to D94 and I34 are settled in the ledger (21 Nov 2026; `docs/decisions/LEDGE
 README rewritten for today (play now at chess9s.com, what is built, how to run rooms locally with `wrangler dev`); a press page in `docs/launch/press.md` (one-line pitch, facts, screenshots made with Playwright from the built app, links); a Feedback link in the footer to the pinned Discussion; post drafts for each D91 channel in `docs/launch/posts.md`, in plain words (D85), for the owner to edit and post. No new art; screenshots only. Wording the owner must approve is listed in the handoff.
 Done when: the README has no "coming soon" or phase status that is out of date, the press page and drafts exist, and the screenshots are committed.
 
-### S103 — Domain and edge settings · Owner · `todo`
+### S103 — Domain and edge settings · Owner · `done`
 From the 23 Nov 2026 audit (`docs/audits/2026-11-23/SUMMARY.md`), in the Cloudflare dashboard before testers arrive: redirect `www.chess9s.com` to `https://chess9s.com` (301, proxied `www` record), turn on Always Use HTTPS, and turn off Web Analytics for chess9s.com (it injects a beacon the CSP blocks; the privacy page says no analytics, D94).
-Done when: `www.chess9s.com` and `http://chess9s.com` answer 301 to `https://chess9s.com/`, and the home page loads with no console error. Claude can check all three with curl and Chromium.
+Done when: `www.chess9s.com` and `http://chess9s.com` answer 301 to `https://chess9s.com/`, and the home page loads with no console error. Claude can check all three with curl and Chromium. Checked 30 Nov 2026: `http://chess9s.com`, `https://www.chess9s.com` and `http://www.chess9s.com` answer 301 toward `https://chess9s.com/`; Web Analytics is off and the page has no beacon.
+
+### S104 — Fold in the 30 Nov audit; docs match what ships · Sonnet 5.5 · low · `done`
+Docs only (done 30 Nov 2026 in the project chat). Write `docs/audits/2026-11-30/SUMMARY.md` from the audit table in this brief. Make every doc say what ships today (LAUNCH.md, CLAUDE.md, README, docs/launch/); add one status table of modes and presets in plain words; write `docs/launch/tester-tasks.md` for S29; match the press notes' privacy line to the Privacy page.
+Done when: the summary exists; no doc outside dated records (docs/sessions, docs/decisions, docs/audits) calls a shipped feature missing or planned; `pnpm lint` and `pnpm test` pass.
+
+### S105 — Plain status, the 3-player explainer, the Phoenix Nest · Sonnet 5.5 · medium · `todo`
+From the 30 Nov audit. (a) D100: wherever a ruleset's status shows (the picker, rules pages, How to play, room cards), keep the short label and add its meaning in one line. Balance-tested: "Computer self-play found the sides even. Human playtests come next." In testing: "Still being tested. It may change." Official: "Adopted after public discussion." (b) Make 2-player Standard the clear first choice in the game picker. (c) Beside the 3-player choice, before a game starts: a small board diagram with the three seats (dark at the far side, light near, the Dragon at the Coast side), the turn order dark, light, Dragon, and three lines on how each side wins, from RULES.md "How 3-player games end" for Standard. Draw it with the existing board component; no new art. (d) I54: rename the Ting Yang square to the Phoenix Nest in every player-facing text and in docs/RULES.md; keep the data id `ting-yang` if renaming it would break saved games.
+Done when: tests cover the meanings, the explainer and the new name; the plain-words test passes; `e2e-3p.mjs` passes.
+
+### S106 — A guided first game · Sonnet 5.5 · high · `todo`
+Optional, offered on the home page and in the Quick Start Guide: "Learn by playing (about 3 minutes)". Seven short lessons on Standard (2-player). Each is a position, one or two sentences, the piece's legal destinations highlighted from the engine, and a move the player makes: (1) the board: the Coast, the void, the Center and the Phoenix Nest; (2) open the Coast: the Tail from a5 to e5; (3) a Dragon Head move; (4) the Sun or the Moon; (5) the Queen and the void: she crosses at a5, at i5 or straight over an empty e5; (6) a pawn on its safe square; (7) check and checkmate, ending with a mate in one. A wrong move gets a hint, never a penalty. Skip and resume (progress in local storage), keyboard and screen-reader friendly, offline (in the precache list), plain words (D85). No new rules: every position and move comes from the engine.
+Done when: a test per lesson checks that its position is legal under Standard, that its target move is legal, and that the highlighted squares equal the engine's legal moves for that piece; a browser script plays every lesson at desktop and Pixel 7 width, online and offline; tests pass. The lesson texts go to the owner for approval in the handoff.
+
+### S107 — The computer on phones · Sonnet 5.5 · high · `todo`
+Issue #98 and the audit's phone risk. (a) Start the computer's worker when a computer game opens or a computer seat is picked. (b) Measure the computer's first three moves at each level, Pixel 7 width, Chromium CPU throttled 4× and 6×, before and after (a); commit the table to docs/benchmarks/. (c) D101: if Hard takes more than 3 seconds a move at 4×, browser play stops Hard's search at its best move so far after 3 seconds; `pnpm sim` and `pnpm bench` keep the fixed node cap so their results stay repeatable (D59). (d) D102: with no Web Worker (the main-thread fallback), Hard plays at Medium's settings and says so. (e) While the computer thinks, the board takes no input and no second request starts. Real phones are a tester task (docs/launch/tester-tasks.md).
+Done when: the warm-up, the single-request rule and the time limit have tests; the timing table is committed; `e2e-offline.mjs` still plays a computer game offline; tests pass.
 
 ### S29 — Outside testers (soft launch) · Owner · `doing`
-Continues on the final build: five to ten testers, including one 3-player room and one offline game on a phone, feedback through Discussions. Gate 2 in `docs/LAUNCH.md`.
+Starts once S104 to S107 ship (D105). Continues on the final build: five to ten testers, including one 3-player room and one offline game on a phone, feedback through Discussions. Gate 2 in `docs/LAUNCH.md`.
+
+### S110 — Hardening and test gaps · Sonnet 5.5 · medium · `todo`
+(a) D103: the deploy build and CI fail if ROOM_LIMIT, SOCKET_LIMIT or INFO_LIMIT is missing from the production config (top level and every environment in wrangler.jsonc). Today `within()` in apps/worker/src/index.ts lets requests through when a limiter is absent. Find where Workers Builds runs its build command and put the check there too. (b) Issue #97: a not-found page for unknown paths (status 200, `noindex`, a link to the game); known paths unchanged. (c) Map the audit's regression list to named tests, write the missing ones, and add the map to docs/audits/2026-11-30/SUMMARY.md: castling, promotion, check and checkmate under each listed ruleset; 3-player turn order and endings; reconnecting to a room; clocks and running out of time; a game record and a share link made under an older ruleset version still open and replay (an archived version such as draft-3p 0.4.0); the offline reload and an update waiting mid-game.
+Done when: a test fails when a binding is removed; the not-found page works; every row of the map names a test; tests pass.
+
+### S108 — Arrow keys and screen-reader announcements · Sonnet 5.5 · high · `todo`
+Issue #96 and I50. (a) The board is one tab stop (roving tabindex); arrow keys move between squares as drawn from the player's seat, on the 2- and 3-player boards, with a visible focus ring. (b) A polite live region announces, in plain words: the piece picked up and how many squares it can reach; each move, including the computer's ("Dark Knight c8 to d6"); check, checkmate, pieces turned to stone, whose turn it is, and the result. (c) A checklist for a whole game with NVDA on Windows and VoiceOver on iPhone, added to docs/launch/tester-tasks.md.
+Done when: the browser scripts' keyboard checks cover arrows on both boards; the announcement texts have unit tests; axe shows no violations; issue #96 is closed.
+
+### S109 — Pages search engines and link previews can read · Sonnet 5.5 · high · `todo`
+The app's HTML has a title, a canonical link and a "needs JavaScript" line, and no meta description. (a) At build time, write static HTML for /, /how-to-play, /privacy and the rules page of each listed ruleset (D84), each with its own title, meta description, canonical URL, Open Graph tags and main text, so a reader without JavaScript sees the content; the app then starts as now. No server rendering of the board. (b) JSON-LD on the home page: WebSite, and VideoGame (name Chess Nines, url, genre chess variant, numberOfPlayers 2 to 3, gamePlatform web browser, a free offer). (c) The new files join the precache list and the sitemap; unknown paths keep S110's not-found page. D104 is the owner's (robots.txt in the Cloudflare dashboard); note its state in the handoff.
+Done when: `curl` of each route shows its title, description, canonical and main text; every route still works, offline too; the five browser scripts and `e2e-offline.mjs` pass; tests pass.
 
 ### S99 — Soft-launch fixes · Sonnet 5.5 · medium · `todo`
 Fix what the testers found (issues filed from Discussions), test first; anything larger than one session is split out as new steps. Model and effort may change with the findings.
@@ -639,6 +667,13 @@ The owner decides in the ledger. Until a decision is made, its default applies w
 | D96 | Cloudflare rate limits | Decided (owner, 22 Nov 2026): the bindings answer 429 after 60 room-info requests a minute from one address (checked on chess9s.com); the dashboard rate-limit rule is in place; no usage alerts on the Free plan, so the owner checks the dashboard weekly; Workers Logs stays off | S98 |
 | D97 | Room and socket limits | Default: keep 10 rooms, 30 sockets, 60 room-info a minute per address, 20 messages a second (burst 40); settle from soft-launch reports | S99 |
 | D98 | Privacy wording on IP counting | Decided (S98, 22 Nov 2026): kept as written; the page already says Cloudflare keeps standard request logs | S97 |
+| D99 | Good Practice (3-player) | Decided (23 Nov 2026, record 0027): Standard plus a 2-square King, for 2 and 3 players | S99 |
+| D100 | Ruleset status wording | Decided (owner, 1 Dec 2026): keep Balance-tested / In testing / Official (D85) and add a one-line meaning beside each (S105) | S105 |
+| D101 | Hard on phones | Decided (owner, 1 Dec 2026): measure first; if Hard takes over 3 s a move at 4× CPU slowdown, browser play stops it at its best move so far after 3 s; sims and bench keep the node cap (D59) | S107 |
+| D102 | No Web Worker | Decided (owner, 1 Dec 2026): Hard plays at Medium's settings on the main thread and says so | S107 |
+| D103 | Missing rate-limit binding | Decided (Claude, at the owner's request, 1 Dec 2026): the deploy build and CI fail; runtime unchanged | S110 |
+| D104 | AI assistants in robots.txt | Decided (owner, 1 Dec 2026): allow assistants that fetch a page because a person asked (Claude-User, ChatGPT-User, Perplexity-User and the like) and keep AI training crawlers blocked; the owner sets it in Cloudflare's AI Crawl Control | S109 |
+| D105 | Guided first game before testers | Decided (owner, 1 Dec 2026): S104 to S107 ship before testers are invited (S29) | S29 |
 
 ## Ledger sync format
 

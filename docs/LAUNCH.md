@@ -3,11 +3,27 @@
 Written in S33 (Phase 7 planning, 20 Nov 2026) from the state of the repo, two outside audits (NVIDIA: Nemotron 3 Ultra for the product, Kimi K3.1 Pro for security) and an outside reading of this plan (OpenRouter: Ernie 5.5 Flash) (`docs/audits/2026-11-20/`). Owner decisions are in the ledger; the public defaults are D88 to D93 in `docs/BUILD-PLAN.md`. Dates are targets, not promises: each gate opens when its checks pass.
 
 ## Where we are
-- chess9s.com serves the app and the rooms from one Cloudflare Worker (S27, S54). It has not been announced.
-- Play: 2-player and 3-player hot-seat, a computer opponent for every seat, online rooms for 2 or 3 seats, time controls, a ruleset builder with export, load and share links, and per-ruleset rules pages.
-- Fairness evidence is published: Standard (2-player) passed decision 0008 at depths 1 and 2, Standard (3-player) passed decision 0015 at depth 3. Both are Candidates; nothing is Official until there are players (D86).
+Updated 30 Nov 2026 (S104, from the outside audit in `docs/audits/2026-11-30/SUMMARY.md`).
+- chess9s.com serves the app and the rooms from one Cloudflare Worker (S27, S54). It has not been announced. `www` and `http://` redirect to `https://chess9s.com/` (S103).
+- Play: 2-player and 3-player games on one screen, a computer opponent for any seat (Random, Easy, Medium, Hard), online rooms for 2 or 3 seats, time controls, a ruleset builder with export, load and share links, and per-ruleset rules pages.
+- Offline: after one visit, games on one screen and against the computer play with no network; online rooms say they need one (S96).
+- Protection: room creation, sockets and room lookups are rate-limited per address (S95, D96); a CSP and the usual security headers; a public contact (D92) and `security.txt` (D95).
+- Size: pages load on demand; the main script is about 294 KB (94 KB compressed), the computer's worker about 147 KB, loaded when needed.
 - No accounts, no analytics, no cookies. The privacy page says what the browser and the room server keep.
-- Gaps found this session: no offline play (the app has no service worker, so a reload without a network fails), the README still reads "Phase 1 built" and "coming soon", one 503 KB script loads every page (142 KB compressed), nothing limits how fast one address can make rooms or open sockets, no public contact address (I34), and the GitHub security settings (S2) are not confirmed. The audits' findings are in `docs/audits/2026-11-20/SUMMARY.md`.
+- Still to do before testers (D105): plain status meanings and a 3-player explainer (S105), a guided first game (S106), the computer on phones (S107). Before the public launch: S110, S108, S109.
+
+### What ships and how far it is tested
+"Balance-tested" (the rulesets' Candidate status) means computer self-play found the seats even. No ruleset has been checked by human playtests yet, and none is Official.
+
+| Mode | Preset | Status |
+| --- | --- | --- |
+| 2 players | Standard (the default) | Balance-tested |
+| 2 players | Good Practice (a 2-square King) | Balance-tested |
+| 2 players | Easy Start | In testing |
+| 3 players | Standard (the default) | Balance-tested |
+| 3 players | Good Practice (a 2-square King) | In testing (a 40-game screen only) |
+| 3 players | Easy Start | In testing |
+| 3 players | Heavy-Handed, Light-Handed and Limited Dragon rulesets | In testing |
 
 ## Who it is for
 1. **Chess-variant players** who look for new boards and pieces. They care about clear rules, a fair default, and playing a friend quickly.
@@ -23,7 +39,7 @@ Written in S33 (Phase 7 planning, 20 Nov 2026) from the state of the repo, two o
 ## Gates
 Each gate is a set of checks. The next gate opens when they all pass.
 
-### Gate 1: Ready (S95, S96, S98, S97)
+### Gate 1: Ready (S95, S96, S98, S97) · passed
 - Audit fixes: every blocker and high finding fixed or answered in writing (S95).
 - Offline: after one visit, hot-seat and computer games start, play and reload with no network, on desktop and phone; online-only screens say so instead of failing (S96, D88 to D90).
 - Decisions first: the launch decisions are settled in the ledger (21 Nov 2026): contact address (I34, D92), channels and order (D91), launch date set by the owner once ready (D93), measurement (D94). In S98 the owner confirms the GitHub settings (S2); and sets up the feedback intake: a pinned "Launch feedback" Discussion, labels for bug, rules and idea, and a rule that every report gets an answer or an issue within 72 hours.
@@ -31,9 +47,10 @@ Each gate is a set of checks. The next gate opens when they all pass.
 - Checks green: unit tests, the five browser scripts, the new offline script, and a Lighthouse-style pass (no console errors, no layout overflow at 320, 375 and 430 px and in landscape, axe with no violations: already true on seven pages in S33), plus a manual pass: a whole game by keyboard alone, visible focus, dialogs that keep and return focus, 200% zoom, and reduced motion.
 
 ### Gate 2: Soft launch (owner, S29)
-- Before testers: `www` and `http://` redirect to `https://chess9s.com/` and Cloudflare Web Analytics is off (S103, audit of 23 Nov 2026).
+- Before testers: `www` and `http://` redirect to `https://chess9s.com/` and Cloudflare Web Analytics is off (S103, audit of 23 Nov 2026). Done, checked 30 Nov 2026. Then S104 to S107 ship (D105).
 - Eight to fifteen outside testers play on the final build, chosen to cover: at least two 3-player groups (one in a room, one hot-seat), at least four on phones (Android and iPhone, one installing the app and playing offline), one who plays by keyboard or with a screen reader, and two who have never played a chess variant.
 - Feedback goes to the pinned Discussion. Testers without a GitHub account send it to the owner directly, and the owner files it (or use the D92 address if one is chosen).
+- Testers follow `docs/launch/tester-tasks.md` (five tasks and the device checks).
 - Pass: no tester hits a blocker; every reported bug has an issue; fixes ship as one Claude session (S99).
 
 ### Gate 3: Public launch (owner, S100)

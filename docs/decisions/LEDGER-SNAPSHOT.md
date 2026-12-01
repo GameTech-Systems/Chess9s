@@ -5,7 +5,7 @@ Private items are left out. **This file overrides the "Decision defaults" table 
 
 Precedence: the owner's brief in the session, then `CLAUDE.md` and the accepted records in `docs/decisions/`, then this file, then the defaults table. A later decision on the same subject replaces an earlier one; rows marked CONFLICT or Superseded say which applies.
 
-## Decisions (96)
+## Decisions (102)
 
 | Id | Decision | Choice in effect | Status | Needed by |
 | --- | --- | --- | --- | --- |
@@ -105,6 +105,12 @@ Precedence: the owner's brief in the session, then `CLAUDE.md` and the accepted 
 | D97 | Room and socket limits (10 rooms, 30 sockets, 60 room-info requests a minute per address; 20 messages a second, burst 40) | Keep the provisional values | OPEN, default applies | S99 |
 | D98 | Privacy wording: requests counted by IP address for one minute; the address never stored | Keep as written | decided, default | S97 |
 | D99 | Good Practice is Standard with a 2-square King, for 2 and 3 players | Both player counts: Standard plus a 2-square King: draft-3p 0.5.0 copies Standard (3-player) and sets king.range to 2 | decided, default | S99 |
+| D100 | How the game explains ruleset status (Balance-tested, In testing, Official) | Keep the short labels and add a one-line meaning beside each: Balance-tested: 'Computer self-play found the sides even. Human playtests come next.' In testing: 'Still being tested. It may change.' Official: 'Adopted after public discussion.' | decided, default | S105 |
+| D101 | When the computer's Hard level is slow on phones | Measure first; if over 3 s a move at 4x CPU slowdown, browser play stops Hard at its best move after 3 s: Simulations and benchmarks keep the fixed node cap, so their results stay repeatable (D59). | decided, default | S107 |
+| D102 | Hard without a Web Worker (the main-thread fallback) | Hard plays at Medium's settings there, and says so: Keeps the page responsive on old browsers. | decided, default | S107 |
+| D103 | A missing rate-limit binding | The deploy build and CI fail; runtime unchanged: A missing binding can't reach production unnoticed. Owner note: left to Claude, who picked this option. | decided, default | S110 |
+| D104 | AI assistants and chess9s.com's robots.txt | Allow assistants that fetch for a person; keep AI training crawlers blocked: set by the owner in Cloudflare's AI Crawl Control. | decided, default | S109 |
+| D105 | Guided first game before testers? | S104 to S107 ship before testers are invited | decided, default | S29 |
 
 ## Open issues (13)
 

@@ -3,7 +3,7 @@
 @docs/HANDOFF.md
 
 ## What this is
-Chess Nines is a 9×9 chess variant (custom pieces and special squares). 2-player ships first; 3-player Dragon mode comes later. Rules are published as data so players can pick rulesets and propose new ones. Gameplay lives at chess9s.com. This repo is public and source-available (PolyForm Shield 1.0.0), never "open source".
+Chess Nines is a 9×9 chess variant (custom pieces and special squares). It ships for 2 players and in a 3-player Dragon mode, on one screen, against the computer and in online rooms. Rules are published as data so players can pick rulesets and propose new ones. Gameplay lives at chess9s.com. This repo is public and source-available (PolyForm Shield 1.0.0), never "open source".
 
 ## Session protocol
 1. **Start** with `/start-session S<n>`. One build-plan step per session, shipped to `main` at the end. The step list is `docs/BUILD-PLAN.md`; read only your step's section.
