@@ -91,6 +91,8 @@ export function computerReply(
 ): string | undefined {
   const info = ref.overrides ? { ...ref, name: ref.id } : findRuleset(ref.id, ref.version);
   if (!info) return undefined;
+  // The 3 seconds count from the request, replaying the game included (slow on a throttled phone).
+  const stop = now && level === 'Hard' ? stopAfter(HARD_TIME_LIMIT_MS, now) : undefined;
   try {
     let { game } = newModel(createRulesFor(info), info);
     game = replayResignations(game, resignations);
@@ -101,7 +103,6 @@ export function computerReply(
       game = replayResignations(game, resignations);
     }
     if (game.resignations.length !== resignations.length) return undefined;
-    const stop = now && level === 'Hard' ? stopAfter(HARD_TIME_LIMIT_MS, now) : undefined;
     const move = computerMove(game, random, nodes, level, stop);
     return move && toNotation(move);
   } catch {
