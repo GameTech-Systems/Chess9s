@@ -18,7 +18,7 @@ Give each tester the link and these tasks, and watch or ask them to note what ha
 
 ## Device checks
 
-- **Computer on phones.** On a mid-range Android phone and on an iPhone, play the computer at Hard and time its first three moves (seconds each). Note if the page freezes.
+- **Computer on phones.** On a mid-range Android phone and on an iPhone, play the computer at Hard and time its first three moves (seconds each). Note if the page freezes. Hard stops thinking after 3 seconds, so no move should take much longer; if the browser can't run it in the background, a line under the levels says Hard plays at Medium's strength.
 - **Offline.** On one phone: visit once, install the app if offered, turn on airplane mode and play a game against the computer.
 - **Screen reader.** One whole game with a screen reader (NVDA on Windows or VoiceOver on iPhone): can they pick a piece, hear where it can go, move, and hear check and the result? S108 adds a step-by-step checklist here.
 
