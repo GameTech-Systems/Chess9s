@@ -73,6 +73,14 @@ const server = createServer((req, res) => {
     return res.end('{"error":"no rooms in this check"}');
   }
   let file = join(serving, normalize(path));
+  // Like Cloudflare's assets: /how-to-play is how-to-play.html when that file exists (S109).
+  if (
+    file.startsWith(serving) &&
+    !path.endsWith('/') &&
+    !existsSync(file) &&
+    existsSync(`${file}.html`)
+  )
+    file = `${file}.html`;
   if (!file.startsWith(serving) || !existsSync(file) || path.endsWith('/'))
     file = join(serving, 'index.html');
   const cache = path.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache';
