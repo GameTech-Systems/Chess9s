@@ -1,0 +1,69 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { readFileSync } from 'node:fs';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { statusLabel, statusMeaning } from './game/rules';
+import { RulePicker, THREE_PLAYER_WINS } from './RulePicker';
+import { App } from './App';
+import { preloadPages } from './pages';
+import { boardData } from './board/data';
+
+beforeAll(preloadPages);
+
+describe('status meanings (D100)', () => {
+  it('keeps the short labels and adds the agreed line', () => {
+    expect(statusLabel('candidate')).toBe('Balance-tested');
+    expect(statusMeaning('candidate')).toBe(
+      'Computer self-play found the sides even. Human playtests come next.',
+    );
+    expect(statusMeaning('experimental')).toBe('Still being tested. It may change.');
+    expect(statusMeaning('official')).toBe('Adopted after public discussion.');
+  });
+  it('shows a meaning beside every ruleset card in the picker', () => {
+    for (const players of [2, 3] as const) {
+      const html = renderToStaticMarkup(<RulePicker players={players} onPick={() => {}} />);
+      expect(html).toContain('data-status-meaning');
+      expect(html).toMatch(/Computer self-play found the sides even|Still being tested/);
+    }
+  });
+  it('shows it on the rules page and How to play', () => {
+    expect(renderToStaticMarkup(<App path="/rules/standard-2p" />)).toContain(
+      'data-status-meaning',
+    );
+    expect(renderToStaticMarkup(<App path="/how-to-play" />)).toContain('data-status-meaning');
+  });
+});
+
+describe('picker first choice and 3-player explainer', () => {
+  it('marks 2-player Standard as the place to start', () => {
+    const html = renderToStaticMarkup(<RulePicker players={2} onPick={() => {}} />);
+    expect(html).toContain('data-start-here');
+    expect(html.indexOf('Start here')).toBeLessThan(html.indexOf('Easy Start'));
+  });
+  it('explains the three seats, the turn order and how each side wins', () => {
+    const html = renderToStaticMarkup(<RulePicker players={3} onPick={() => {}} />);
+    expect(html).toContain('data-explainer="3p"');
+    expect(html).toContain('Dark</strong> sits at the far side');
+    expect(html).toContain('Light</strong> sits at the near side');
+    expect(html).toContain('Dragon</strong> sits on the Coast side');
+    expect(html).toContain('dark, light, Dragon');
+    expect(THREE_PLAYER_WINS).toHaveLength(3);
+    expect(html).toContain('Chess Nines board');
+  });
+  it('is not shown on the 2-player tab', () => {
+    expect(renderToStaticMarkup(<RulePicker players={2} onPick={() => {}} />)).not.toContain(
+      'data-explainer',
+    );
+  });
+});
+
+describe('the Phoenix Nest (I54)', () => {
+  it('renames the square for players and keeps the data id', () => {
+    const labels = JSON.stringify(boardData);
+    expect(labels).not.toContain('Ting Yang');
+    expect(labels).toContain('Phoenix Nest');
+    expect(labels).toContain('"ting-yang"');
+    const rules = readFileSync(new URL('../../../docs/RULES.md', import.meta.url), 'utf8');
+    expect(rules).not.toContain('Ting Yang');
+    expect(rules).toContain('Phoenix Nest');
+  });
+});

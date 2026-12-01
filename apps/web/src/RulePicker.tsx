@@ -1,5 +1,11 @@
 import { useState } from 'react';
-import { HOME_PRESETS, listRulesets, statusLabel, type RulesetInfo } from './game/rules';
+import {
+  HOME_PRESETS,
+  listRulesets,
+  statusLabel,
+  statusMeaning,
+  type RulesetInfo,
+} from './game/rules';
 import { rulesPath } from './links';
 import { JoinByCode } from './JoinByCode';
 import { Board } from './board/Board';
@@ -39,6 +45,62 @@ const MODES: { players: 2 | 3; title: string; note: string; seat: string }[] = [
     seat: 'dragon',
   },
 ];
+
+/**
+ * Beside the 3-player choice, before a game starts (S105): who sits where, the turn order and how
+ * each side wins, from RULES.md "How 3-player games end" for Standard. Drawn with the board
+ * component from the light seat: dark far, light near, the Dragon on the Coast.
+ */
+export const THREE_PLAYER_WINS: { side: string; line: string }[] = [
+  {
+    side: 'Light and dark',
+    line: 'Checkmate the other King and you win at once. If the Dragon captures your King, you turn to stone and your turns are skipped.',
+  },
+  {
+    side: 'The Dragon',
+    line: 'Capture a King and that side turns to stone. Take the last King and the Dragon wins.',
+  },
+  {
+    side: 'The last King',
+    line: 'Alone against the Dragon, win by checkmating the Tail or capturing both Dragon Heads, the Sun and the Moon.',
+  },
+];
+
+function ThreePlayerExplainer() {
+  return (
+    <section className="explainer-3p" aria-labelledby="explainer-3p-title" data-explainer="3p">
+      <h3 id="explainer-3p-title">How a 3-player game works</h3>
+      <div className="explainer-3p-body">
+        <span className="explainer-board" aria-hidden="true">
+          <Board board={boardData} pieceLetters={pieceLetters} seat="light" players={3} />
+        </span>
+        <div>
+          <ul className="explainer-seats">
+            <li>
+              <strong>Dark</strong> sits at the far side.
+            </li>
+            <li>
+              <strong>Light</strong> sits at the near side.
+            </li>
+            <li>
+              <strong>The Dragon</strong> sits on the Coast side.
+            </li>
+          </ul>
+          <p className="facts">
+            Turn order: <strong>dark, light, Dragon</strong>, then round again.
+          </p>
+          <ul className="explainer-wins">
+            {THREE_PLAYER_WINS.map((w) => (
+              <li key={w.side}>
+                <strong>{w.side}:</strong> {w.line}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </section>
+  );
+}
 
 /**
  * The home page: join a room, choose 2 or 3 players, then one of that count's three presets
@@ -101,6 +163,11 @@ export function RulePicker({
     >
       <div className="ruleset-head">
         <strong>{shownName(r)}</strong>
+        {r.id === 'standard-2p' && (
+          <span className="start-here" data-start-here="">
+            Start here
+          </span>
+        )}
         {r.defaultFor && (
           <span className="default-tag">
             {r.defaultFor === 3 ? 'Default for 3 players' : 'Default'}
@@ -110,6 +177,9 @@ export function RulePicker({
           {statusLabel(r.status, r.custom)}
         </span>
       </div>
+      <p className="facts small status-meaning" data-status-meaning="">
+        {statusMeaning(r.status, r.custom)}
+      </p>
       {summary ? (
         <p className="facts">{summary}</p>
       ) : (
@@ -193,6 +263,8 @@ export function RulePicker({
           </button>
         ))}
       </div>
+
+      {players === 3 && <ThreePlayerExplainer />}
 
       <div className="presets" data-players={players}>
         <h3 id="presets-title">Choose a ruleset · {players} players</h3>

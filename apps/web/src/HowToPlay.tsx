@@ -1,4 +1,10 @@
-import { HOME_PRESETS, listRulesets, statusLabel, type RulesetInfo } from './game/rules';
+import {
+  HOME_PRESETS,
+  listRulesets,
+  statusLabel,
+  statusMeaning,
+  type RulesetInfo,
+} from './game/rules';
 import { RULES_DOC_URL, rulesPath } from './links';
 
 /**
@@ -38,6 +44,9 @@ function Presets({
           <strong>{players === 3 ? r.name.replace(/ \(3-player\)$/, '') : r.name}</strong>{' '}
           <span className="badge" data-status={r.status}>
             {statusLabel(r.status)}
+          </span>{' '}
+          <span className="status-meaning" data-status-meaning="">
+            {statusMeaning(r.status)}
           </span>{' '}
           {HOW_TO_PRESETS[r.id]}{' '}
           <a href={rulesPath(r.id)} onClick={linkTo?.(rulesPath(r.id))}>

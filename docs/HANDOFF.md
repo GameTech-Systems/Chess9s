@@ -1,8 +1,9 @@
 # Handoff
 
-Updated 2026-11-30 by S104 in the project chat (Opus 5.5). `/end-session` rewrites this file; keep it under 40 lines.
+Updated 2026-12-01 by S105 (Sonnet 5.5 · medium). `/end-session` rewrites this file; keep it under 40 lines.
 
 ## State
+- S105 (1 Dec) done: D100 meanings beside every status label (picker, rules pages, How to play, room card, game footer; `statusMeaning` in `game/rules.ts`); a "Start here" tag on 2-player Standard; a 3-player explainer (board from the light seat, seats, turn order, three win lines) on the 3-player picker tab; Ting Yang is the Phoenix Nest in the board labels and RULES.md (data id `ting-yang` kept). 3,107 tests pass; `e2e-3p` passes (desktop and Pixel 7); lint, typecheck, validate:rules, build green. Not changed: code comments and test fixture names that still say Ting Yang. Not checked in a browser: how the explainer looks (the seat names are in text beside the board, not drawn on it).
 - Phase 7. Gate 1 is settled: S2 confirmed by the owner; D96 checked on chess9s.com (the bindings answer 429 after 60 room-info requests from one address) and the dashboard rate-limit rule is in place; Workers Logs is off; D95 lists GameTypeBrand@gmail.com in `security.txt` and SECURITY.md; the owner approved the "about 50%" wording.
 - D7 changed (record 0026): `scripts/claude/ship.sh` now fast-forwards `main` and waits for CI there; if GitHub refuses the push it falls back to a PR. Until the owner adds Repository admin to the `main` ruleset's bypass list, pushes fall back to PRs.
 - The footer Feedback link and the post drafts point at the playtest-feedback Discussions category.
@@ -14,12 +15,12 @@ Updated 2026-11-30 by S104 in the project chat (Opus 5.5). `/end-session` rewrit
 - 28 Nov, owner notes (direct): computer levels Random/Easy/Medium/Hard in 2- and 3-player games, 2-player side choice with side swap on New game and a Start for the computer's opening move, Quick Start Guide button, clock "?" for Show only, X marks on vacated squares, clearer Coast wording. `e2e-3p.mjs` was updated for the new names and passes (28 Nov, desktop and Pixel 7); Hard's depth-3 timing on phones is untested. Part 2: computer-seat levels in online rooms (create screen, kept in this browser), a thinking notice, clearer Start wording.
 
 ## Next session
-**S105 — Plain status, the 3-player explainer, the Phoenix Nest** · Sonnet 5.5 · effort medium
-Why: the first of S105 to S107, which ship before testers are invited (D105).
-Start with: `/start-session S105`
+**S106 — A guided first game** · Sonnet 5.5 · effort high
+Why: next of S105 to S107, which ship before testers are invited (D105); lesson texts go to the owner for approval.
+Start with: `/start-session S106`
 
 ## Decisions in effect for the next step
-- D100: keep Balance-tested / In testing / Official and add a one-line meaning beside each (decided). D85: plain words only. I54: Ting Yang becomes the Phoenix Nest in player-facing text.
+- D105: S104 to S107 ship before testers. I54: Phoenix Nest in player-facing text (lesson 1 names it). D85: plain words only.
 
 ## Open questions for the owner
 - D104: in Cloudflare's AI Crawl Control, allow AI assistants that fetch for a person on chess9s.com and chessnines.com; keep training crawlers blocked.

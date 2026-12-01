@@ -1547,3 +1547,31 @@ a:hover {
     font-size: 0.78rem;
   }
 }
+
+.start-here {
+  background: var(--accent, #2b6cb0);
+  color: #fff;
+  border-radius: 999px;
+  padding: 0.1rem 0.6rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.status-meaning {
+  margin: 0.15rem 0;
+}
+.explainer-3p {
+  margin: 1rem 0;
+}
+.explainer-3p-body {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: flex-start;
+}
+.explainer-board {
+  flex: 0 0 9rem;
+  max-width: 9rem;
+}
+.explainer-3p-body > div {
+  flex: 1 1 16rem;
+}
