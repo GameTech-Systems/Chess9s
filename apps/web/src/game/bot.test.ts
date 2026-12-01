@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { newGame, playMove, toNotation, type Position } from '@chess9s/engine';
-import { computerMove, computerReply } from './bot';
+import { computerMove, computerReply, HARD_TIME_LIMIT_MS, stopAfter } from './bot';
 import { createRules, createRulesFor, customInfo, ruleset } from './rules';
 import { newModel } from './session';
 
@@ -119,5 +119,55 @@ describe('computerReply (what the Web Worker runs)', () => {
     );
     expect(game.legal.map(toNotation)).toContain(reply);
     expect(game.ruleset.overrides).toEqual({ 'king.range': 3 });
+  });
+});
+
+// S107 (D101): in the browser, Hard stops at its best move so far after 3 seconds.
+describe('the time limit on Hard', () => {
+  it('stops a clock at the limit, reading it only every so often', () => {
+    let t = 0;
+    let reads = 0;
+    const stop = stopAfter(3000, () => (reads++, t), 4);
+    for (let i = 0; i < 8; i++) expect(stop()).toBe(false);
+    expect(reads).toBe(3); // the start, and every fourth call
+    t = 3001;
+    const calls = Array.from({ length: 8 }, () => stop());
+    expect(calls.some(Boolean)).toBe(true);
+    // Once it has said stop, it keeps saying it.
+    t = 0;
+    expect(stop()).toBe(true);
+  });
+
+  it('is 3 seconds', () => {
+    expect(HARD_TIME_LIMIT_MS).toBe(3000);
+  });
+
+  it('cuts Hard short on a clock that has run out, and still gives a legal move', () => {
+    const { game } = newModel();
+    const times = [0, 5000];
+    const now = () => times.shift() ?? 5000;
+    const notation = computerReply(ID, [], Math.random, undefined, 'Hard', [], now);
+    expect(game.legal.map(toNotation)).toContain(notation);
+  });
+
+  it('does not touch the clock at the other levels', () => {
+    const now = vi.fn(() => 0);
+    for (const level of ['Easy', 'Medium'] as const) {
+      computerReply(ID, [], Math.random, 100, level, [], now);
+    }
+    expect(now).not.toHaveBeenCalled();
+  });
+
+  it('gives Hard its full search without a clock, as the simulations and benchmarks run it', () => {
+    const { game } = newModel();
+    const a = computerMove(game, () => 0, 300, 'Hard');
+    const b = computerMove(
+      game,
+      () => 0,
+      300,
+      'Hard',
+      () => false,
+    );
+    expect(toNotation(a!)).toBe(toNotation(b!));
   });
 });

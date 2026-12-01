@@ -27,18 +27,40 @@ export const LEVEL_SEARCH: Record<Exclude<Level, 'Random'>, { depth: number; nod
   Hard: { depth: 3, nodes: 20_000 },
 };
 
+/** Longest Hard thinks in the browser, in milliseconds (S107, D101); it then plays its best move so far. */
+export const HARD_TIME_LIMIT_MS = 3_000;
+
+/**
+ * A `stop` function for the search (engine `SearchOptions.stop`) that turns true once `ms` have
+ * passed on `now`, and stays true. It reads the clock only on the first call and every `every`th
+ * call after, because the search asks before each position it plays out.
+ */
+export function stopAfter(ms: number, now: () => number, every = 256): () => boolean {
+  const start = now();
+  let calls = 0;
+  let over = false;
+  return () => {
+    if (over) return true;
+    if (++calls % every === 0) over = now() - start > ms;
+    return over;
+  };
+}
+
 /**
  * The computer's move at `level` (owner note, 28 Nov 2026): Random picks any legal move; the others
  * use the engine's search (negamax with alpha-beta over the selected ruleset, paranoid in 3-player
  * games, S62) to the level's depth, except Easy in 3-player games, which is the greedy player
  * (S58). Equally good moves are picked at random; `random` returns [0, 1). `nodes`, when given,
- * replaces the level's budget.
+ * replaces the level's budget. `stop`, when given, ends the search early with its best move so
+ * far (the browser's time limit on Hard); simulations and benchmarks leave it out, so their
+ * results stay repeatable (D59, D101).
  */
 export function computerMove(
   game: GameState,
   random: () => number = Math.random,
   nodes?: number,
   level: Level = 'Medium',
+  stop?: () => boolean,
 ): GeneratedMove | undefined {
   if (game.result.status !== 'ongoing' || game.legal.length === 0) return undefined;
   if (level === 'Random') {
@@ -46,7 +68,7 @@ export function computerMove(
   }
   if (game.rules.players === 3 && level === 'Easy') return greedyMove(game, { random });
   const { depth, nodes: budget } = LEVEL_SEARCH[level];
-  return bestMove(game, { depth, nodes: nodes ?? budget, random }).move;
+  return bestMove(game, { depth, nodes: nodes ?? budget, random, ...(stop && { stop }) }).move;
 }
 
 /**
@@ -54,7 +76,9 @@ export function computerMove(
  * Worker gets them: a game state does not travel between threads, so the worker replays the moves
  * itself, and any resignations of a 3-player game (S63) where they were made. A custom ruleset
  * arrives with its overrides; a bundled one is found by id. Undefined when the ruleset is unknown,
- * a move or resignation does not replay, or the game has no move.
+ * a move or resignation does not replay, or the game has no move. Given a clock (`now`, in
+ * milliseconds), Hard stops after HARD_TIME_LIMIT_MS at its best move so far (D101); the other
+ * levels never read it.
  */
 export function computerReply(
   ref: Pick<RulesetInfo, 'id' | 'version' | 'overrides'> & { players?: 2 | 3 },
@@ -63,6 +87,7 @@ export function computerReply(
   nodes: number | undefined = undefined,
   level: Level = 'Medium',
   resignations: readonly Resignation[] = [],
+  now?: () => number,
 ): string | undefined {
   const info = ref.overrides ? { ...ref, name: ref.id } : findRuleset(ref.id, ref.version);
   if (!info) return undefined;
@@ -76,7 +101,8 @@ export function computerReply(
       game = replayResignations(game, resignations);
     }
     if (game.resignations.length !== resignations.length) return undefined;
-    const move = computerMove(game, random, nodes, level);
+    const stop = now && level === 'Hard' ? stopAfter(HARD_TIME_LIMIT_MS, now) : undefined;
+    const move = computerMove(game, random, nodes, level, stop);
     return move && toNotation(move);
   } catch {
     return undefined;

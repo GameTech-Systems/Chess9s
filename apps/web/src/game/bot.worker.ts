@@ -24,7 +24,10 @@ self.onmessage = (e: MessageEvent<BotRequest>) => {
   const { id, ruleset, moves, level, resignations } = e.data;
   const reply: BotResponse = {
     id,
-    move: computerReply(ruleset, moves, Math.random, undefined, level, resignations),
+    // Hard stops after 3 seconds at its best move so far (S107, D101): the clock is the worker's.
+    move: computerReply(ruleset, moves, Math.random, undefined, level, resignations, () =>
+      performance.now(),
+    ),
   };
   self.postMessage(reply);
 };
