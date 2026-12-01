@@ -50,8 +50,9 @@ describe('Game screen', () => {
     // Light’s Dragon Head stands on i9 and the dark King, in check, is marked.
     expect(html).toMatch(/data-piece="light-dragon-head" data-at="i9"/);
     expect(html).toMatch(/data-check="[a-i][1-9]"/);
-    // Nothing can be moved once the game is over.
-    expect(html).not.toMatch(/tabindex="0"/);
+    // Nothing can be moved once the game is over; the board stays one tab stop to read the squares.
+    expect(html).not.toMatch(/aria-label="[^"]*, (can move|move here|capture here)"/);
+    expect([...html.matchAll(/data-hit="[a-i][1-9]"[^>]*tabindex="0"/g)]).toHaveLength(1);
   });
 
   it('lists lost pieces, and a pawn waiting to promote offers its choices', () => {

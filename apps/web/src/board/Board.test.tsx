@@ -200,8 +200,8 @@ describe('Board', () => {
       expect(render({ position })).not.toContain('data-hit');
       const html = render({ position, highlights, onSquareClick: () => {} });
       expect(count(html, /data-hit="/g)).toBe(81);
-      // Only squares with something to do are reachable by keyboard: movable pieces and targets.
-      expect(count(html, /data-hit="[a-i][1-9]"[^>]*tabindex="0"/g)).toBe(4);
+      // The board is one tab stop (S108): arrow keys move between the squares.
+      expect(count(html, /data-hit="[a-i][1-9]"[^>]*tabindex="0"/g)).toBe(1);
       expect(html).not.toContain('role="img"');
       expect(html).toContain('role="group"');
     });
@@ -254,6 +254,74 @@ describe('Board', () => {
       });
       expect(html).toMatch(/data-exposed="f1"/);
       expect(render({ position, players: 3 })).not.toContain('data-exposed');
+    });
+  });
+  describe('keyboard', () => {
+    const play = { onSquareClick: () => {} };
+    const stops = (html: string) => [
+      ...html.matchAll(/data-hit="([a-i][1-9])"[^>]*tabindex="(-?\d)"/g),
+    ];
+
+    it('is one tab stop: exactly one square has tabindex 0', () => {
+      const html = render({
+        ...play,
+        highlights: { targets: [{ at: 'e3', capture: false }], check: [], movable: ['b2', 'e2'] },
+      });
+      const all = stops(html);
+      expect(all).toHaveLength(81);
+      expect(all.filter((m) => m[2] === '0').map((m) => m[1])).toEqual(['b2']);
+    });
+
+    it('puts the one tab stop on the selected piece', () => {
+      const html = render({
+        ...play,
+        highlights: {
+          selected: 'e2',
+          targets: [{ at: 'e3', capture: false }],
+          check: [],
+          movable: ['b2', 'e2'],
+        },
+      });
+      expect(
+        stops(html)
+          .filter((m) => m[2] === '0')
+          .map((m) => m[1]),
+      ).toEqual(['e2']);
+    });
+
+    it('is still one tab stop when no piece can move', () => {
+      const html = render({ ...play, highlights: { targets: [], check: [], movable: [] } });
+      expect(
+        stops(html)
+          .filter((m) => m[2] === '0')
+          .map((m) => m[1]),
+      ).toEqual(['e5']);
+    });
+
+    it('says in each square what it offers: selected, a move, a capture, or a piece that can move', () => {
+      const html = render({
+        ...play,
+        highlights: {
+          selected: 'e2',
+          targets: [
+            { at: 'e3', capture: false },
+            { at: 'e8', capture: true },
+          ],
+          check: [],
+          movable: ['b2', 'e2'],
+        },
+      });
+      expect(html).toMatch(/data-hit="e2"[^>]*aria-label="e2, green pawn, light, selected"/);
+      expect(html).toMatch(/data-hit="e3"[^>]*aria-label="e3, move here"/);
+      expect(html).toMatch(/data-hit="e8"[^>]*aria-label="e8, green pawn, dark, capture here"/);
+      expect(html).toMatch(/data-hit="b2"[^>]*aria-label="b2, red pawn, light, can move"/);
+      expect(html).toMatch(/data-hit="b3"[^>]*aria-label="b3"/);
+    });
+
+    it('describes the arrow keys for a board that can be played, and not for a picture', () => {
+      expect(render(play)).toMatch(/<desc id="[^"]*-help">[^<]*arrow keys/i);
+      expect(render(play)).toMatch(/aria-describedby="[^"]*-help"/);
+      expect(render()).not.toContain('arrow keys');
     });
   });
 });

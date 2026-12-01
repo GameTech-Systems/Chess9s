@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'reac
 import { useConfirmFocus } from './confirmFocus';
 import { RoomRulesetCard } from './RoomRulesetCard';
 import { Board } from './board/Board';
+import { LiveRegion, useAnnouncer } from './Announcer';
 import { boardData, pieceLetters } from './board/data';
 import { formatLeft, play, soundsFor } from './game/aids';
 import { choiceText, clockSeats } from './game/clockText';
@@ -225,8 +226,17 @@ function OnlineGame({
     away[side] !== undefined ? ` · out of time in ${formatLeft(away[side])}` : '';
   const flagged = (side: string) => clocks.find((c) => c.side === side)?.flagged === true;
 
+  const marks = onlineHighlights(online);
+  const announcer = useAnnouncer({
+    game,
+    selected: online.model.selected,
+    reach: online.model.showMoves ? marks.targets.length : null,
+    me: online.seat,
+  });
+
   return (
     <div className="table">
+      <LiveRegion text={announcer.text} />
       <div className="table-board">
         <Board
           board={boardData}
@@ -234,7 +244,7 @@ function OnlineGame({
           seat={online.seat}
           players={game.rules.players}
           position={game.position}
-          highlights={onlineHighlights(online)}
+          highlights={marks}
           onSquareClick={(at) => controller.press(at)}
           target
         />
@@ -243,7 +253,6 @@ function OnlineGame({
       <aside className="panel" aria-label="Online game">
         <p
           className="status"
-          role="status"
           data-result={game.result.status}
           data-check={game.inCheck ? '' : undefined}
         >
@@ -362,7 +371,7 @@ function OnlineGame({
         {threeSeats &&
           !over &&
           noticeLines(game).map((line) => (
-            <p key={line} className="facts notice" role="status">
+            <p key={line} className="facts notice">
               {line}
             </p>
           ))}
