@@ -6,7 +6,7 @@ import { createMessage, createRoom, type Fetch } from './game/api';
 import type { Store } from './game/guest';
 import { saveSeat } from './game/onlineStore';
 import { HARD_REDUCED_NOTE, hardReduced, warmUp } from './game/botClient';
-import { LEVELS, type Level } from './game/bots';
+import { LEVELS_3P, forThreePlayer, type Level } from './game/bots';
 import type { RulesetInfo } from './game/rules';
 import { chooseSeat, sidesOf, toggleComputer } from './game/roomSetup';
 import { SHOW_ONLY_HELP } from './game/clockText';
@@ -57,8 +57,9 @@ export function CreateRoom({
   const three = ruleset.players === 3;
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  /** A computer seat's level: as chosen, else its default (Easy for the Dragon, Medium otherwise, as levelOf). */
-  const levelFor = (side: string): Level => levels[side] ?? (side === DRAGON ? 'Easy' : 'Medium');
+  /** A computer seat's level: as chosen, else its default (Random for the Dragon, Hard otherwise, as levelOf). */
+  const levelFor = (side: string): Level =>
+    levels[side] ? forThreePlayer(levels[side]) : side === DRAGON ? 'Random' : 'Hard';
   // A computer seat picked: its worker starts now, not at its first move (S107).
   const withComputer = computer.length > 0;
   useEffect(() => {
@@ -144,7 +145,7 @@ export function CreateRoom({
               {title(side)} computer level
             </span>
             <div className="segmented" role="group" aria-label={`${title(side)} computer level`}>
-              {LEVELS.map((level) => (
+              {LEVELS_3P.map((level) => (
                 <button
                   key={level}
                   type="button"

@@ -5,7 +5,7 @@ Private items are left out. **This file overrides the "Decision defaults" table 
 
 Precedence: the owner's brief in the session, then `CLAUDE.md` and the accepted records in `docs/decisions/`, then this file, then the defaults table. A later decision on the same subject replaces an earlier one; rows marked CONFLICT or Superseded say which applies.
 
-## Decisions (103)
+## Decisions (104)
 
 | Id | Decision | Choice in effect | Status | Needed by |
 | --- | --- | --- | --- | --- |
@@ -112,6 +112,7 @@ Precedence: the owner's brief in the session, then `CLAUDE.md` and the accepted 
 | D104 | AI assistants and chess9s.com's robots.txt | Allow assistants that fetch for a person; keep AI training crawlers blocked: People who ask an AI about Chess Nines get answers from the site. Content-Signal ai-train=no stays. | decided, default | S109 |
 | D105 | Guided first game before testers? | S104 to S107 ship before testers are invited: Newcomers test the guided game and phones get the fixes first. About four Code sessions. | decided, default | S29 |
 | D106 | How to treat the seat before the Dragon (I38) in 3-player balance | Accept it as a feature of 3-player play and say so: Publish the depth-2 and depth-3 numbers on the rules page as known. Humans may not share the bot's horizon, so playtests decide. No work now; I38 stays open as a note. Owner note: Owner, 1 Dec 2026: accept it as a known feature of 3-player play and publish the numbers. No rule change, no new scored measure. Follow-up for Code (S99): put the depth-2 and depth-3 seat numbers (decisions 0021 and 0022) on the 3-player rules page, with the point that humans may not share the bot's horizon. | decided, CHANGED | S99 |
+| D107 | Computer levels in 3-player games | 3-player computer: Random and Hard (depth 3) only: Random plays any legal move; Hard looks three moves ahead. 2-player levels unchanged. Owner note: Owner, 1 Dec 2026: 3-player games offer only Random moves and depth 3 (Hard), because depth 1 and 2 would be lopsided. 2-player games keep Random, Easy, Medium and Hard. Sub-choices applied as provisional defaults (not asked): a computer Dragon starts on Random and a computer Kinged seat on Hard (the nearest to the earlier Easy and Medium); a game or room saved with Easy or Medium reads as Random or Hard. The greedy Dragon code stays for the sim only. Hard is slower, and Hard on real phones is still unchecked. | decided, default | S99 |
 
 ## Open issues (7)
 

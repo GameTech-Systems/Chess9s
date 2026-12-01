@@ -10,8 +10,8 @@
 //   Light-Handed Dragon (light-3p, S74): the four captured with both Kings in (the Dragon out, the
 //   Tail to stone where it stands); then a game to the Dragon's loss in the duel (the four).
 // Then a hot-seat game against a computer Dragon (S58): two people click their moves and the
-// greedy Dragon answers each round; then it is switched to the Medium level (S62) and answers a
-// round looking ahead; undo takes its reply back too. Desktop and Pixel 7 width.
+// Dragon answers each round at Random (3-player seats offer only Random and Hard, D107); then it
+// is switched to Hard and answers a round looking ahead; undo takes its reply back too. Desktop and Pixel 7 width.
 // Then a game in which Light resigns (S67): a cancelled and a confirmed Resign, a reload, and Dark
 // and the Dragon play on to the Dragon's checkmate; the saved record opens again with the
 // resignation in it. Desktop and Pixel 7 width.
@@ -375,20 +375,22 @@ async function playComputerDragon(browser, options, size) {
   const pressed = (name) =>
     level.getByRole('button', { name, exact: true }).getAttribute('aria-pressed');
   check(
-    (await pressed('Easy')) === 'true' && (await pressed('Medium')) === 'false',
-    `${label}: the computer Dragon starts on the Easy level, Medium on offer`,
+    (await pressed('Random')) === 'true' &&
+      (await pressed('Hard')) === 'false' &&
+      (await level.getByRole('button').count()) === 2,
+    `${label}: the computer Dragon starts on Random, Hard on offer, no other level`,
   );
   await shot(page, `${size.replace(/\W+/g, '')}-computer-dragon-1-start`);
 
-  // Three rounds at Easy, then one at Medium, or until the game ends: the people click, the
+  // Three rounds at Random, then one at Hard, or until the game ends: the people click, the
   // Dragon answers by itself.
   let played = 0;
   let dragonMoves = 0;
   let searchMoves = 0;
   while (played < 12 && (await page.getByRole('region', { name: 'Result' }).count()) === 0) {
     if (played === 9) {
-      await level.getByRole('button', { name: 'Medium', exact: true }).click();
-      check((await pressed('Medium')) === 'true', `${label}: the Dragon is switched to Medium`);
+      await level.getByRole('button', { name: 'Hard', exact: true }).click();
+      check((await pressed('Hard')) === 'true', `${label}: the Dragon is switched to Hard`);
     }
     const to = await page.locator('[data-seat][data-turn="true"]').getAttribute('data-seat');
     if (to !== 'dragon') {
@@ -422,7 +424,7 @@ async function playComputerDragon(browser, options, size) {
   }
   check(dragonMoves > 0, `${label}: the computer Dragon moved ${dragonMoves} times by itself`);
   if (played === 12) {
-    check(searchMoves === 1, `${label}: the computer Dragon moved at the Medium level`);
+    check(searchMoves === 1, `${label}: the computer Dragon moved at the Hard level`);
   }
   await noSidewaysScroll(page, `${label} (after ${played} moves)`);
   await shot(page, `${size.replace(/\W+/g, '')}-computer-dragon-2-played`);

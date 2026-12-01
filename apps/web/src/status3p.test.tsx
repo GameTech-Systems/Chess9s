@@ -79,3 +79,27 @@ describe('the 3-player explainer board stays in its box (I55)', () => {
     expect(body).toMatch(/max-width:\s*none/);
   });
 });
+
+describe("the explainer's line for the last King matches the rulesets", () => {
+  const defeat = (id: string) => {
+    const file = JSON.parse(
+      readFileSync(new URL(`../../../rules/rulesets/${id}.json`, import.meta.url), 'utf8'),
+    ) as { overrides?: Record<string, unknown>; settings?: Record<string, unknown> };
+    return (file.overrides ?? file.settings ?? {})['dragon.3p.defeat'] ?? 'tail-or-pieces-in-duel';
+  };
+  const line = THREE_PLAYER_WINS.find((w) => w.side === 'The last King')!.line;
+
+  it('says both are needed, as Standard (3-player) and Good Practice have it', () => {
+    expect(defeat('heavy-h3-3p')).toBe('pieces-and-tail');
+    expect(defeat('draft-3p')).toBe('pieces-and-tail');
+    expect(line).toMatch(
+      /capturing both Dragon Heads, the Sun and the Moon,? and checkmating the Tail/,
+    );
+    expect(line).not.toMatch(/\bor\b(?! the)/);
+  });
+
+  it('says either is enough only for Easy Start, which keeps the default', () => {
+    expect(defeat('easy-3p')).toBe('tail-or-pieces-in-duel');
+    expect(line).toMatch(/Easy Start[^.]*either/i);
+  });
+});
