@@ -3,7 +3,7 @@
 // is selected. The evaluation is material, and a piece's value comes from its movement data
 // under the resolved ruleset, so parameters that change how a piece moves change what it is
 // worth. These are playing heuristics, not rules. Deterministic: the search stops on a node
-// budget (no clock), and ties are broken only by the random source passed in.
+// budget (no clock; a caller's `stop` function is the only other way it ends early), and ties are broken only by the random source passed in.
 //
 // 3-player games (S62, decision D59) use the same search, paranoid: the seat to move maximizes its
 // own score (paranoid.ts) and the other two seats minimize it, so a node's score is the root
@@ -30,6 +30,13 @@ export interface SearchOptions {
   depth?: number;
   /** Picks among equally good moves, returning [0, 1). Without it the first in notation order. */
   random?: () => number;
+  /**
+   * Asked before each position is played out; when it says true the search stops as if its
+   * budget were spent, and keeps the best move of the last depth it finished (S107, D101). The
+   * engine reads no clock: a caller that wants a time limit supplies one here, and a search
+   * without it is the same on every machine.
+   */
+  stop?: () => boolean;
 }
 
 export interface SearchResult {
@@ -39,7 +46,7 @@ export interface SearchResult {
   /** Deepest search completed. */
   depth: number;
   nodes: number;
-  /** The node budget ran out before the search reached its depth (or a forced mate). */
+  /** The node budget ran out, or `stop` fired, before the search reached its depth (or a forced mate). */
   capped: boolean;
 }
 
@@ -146,7 +153,7 @@ export function rulesKey(state: Pick<GameState, 'ruleset' | 'rules'>): string {
 
 /** The move the search rates best for the side to move, or none when the game is over. */
 export function bestMove(state: GameState, options: SearchOptions = {}): SearchResult {
-  const { nodes: budget = 2000, depth: maxDepth = 6, random } = options;
+  const { nodes: budget = 2000, depth: maxDepth = 6, random, stop } = options;
   if (state.result.status !== 'ongoing' || state.legal.length === 0) {
     return { move: undefined, score: 0, depth: 0, nodes: 0, capped: false };
   }
@@ -174,7 +181,7 @@ export function bestMove(state: GameState, options: SearchOptions = {}): SearchR
   ) => (flips(s, c) ? -search(c, -beta, -alpha) : search(c, alpha, beta));
   let nodes = 0;
   const play = (s: GameState, m: GeneratedMove): GameState => {
-    if (nodes >= budget) throw OUT_OF_NODES;
+    if (nodes >= budget || stop?.()) throw OUT_OF_NODES;
     nodes++;
     return playMove(s, m);
   };
