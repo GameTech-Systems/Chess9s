@@ -146,6 +146,36 @@ describe('the search', () => {
     expect(result).toMatchObject({ depth: 1, capped: false });
   });
 
+  // S107 (D101): a caller with a clock passes `stop`; the engine itself never reads one.
+  it('stops when told to, keeping the best move of the last depth it finished', () => {
+    const game = newGame(rulesWith(), ID);
+    const one = bestMove(game, { depth: 1, nodes: 1_000_000 });
+    let polled = 0;
+    // Let depth 1 finish, then stop part-way through depth 2.
+    const result = bestMove(game, {
+      depth: 3,
+      nodes: 1_000_000,
+      stop: () => ++polled > one.nodes + 5,
+    });
+    expect(result.capped).toBe(true);
+    expect(result.depth).toBe(1);
+    expect(game.legal).toContain(result.move);
+  });
+
+  it('keeps what the first depth finished when stopped at once', () => {
+    const game = newGame(rulesWith(), ID);
+    const result = bestMove(game, { depth: 3, stop: () => true });
+    expect(game.legal).toContain(result.move);
+    expect(result.capped).toBe(true);
+  });
+
+  it('gives the same result with a stop that never fires', () => {
+    const game = newGame(rulesWith(), ID);
+    const a = bestMove(game, { depth: 2, nodes: 4000, random: seeded(3) });
+    const b = bestMove(game, { depth: 2, nodes: 4000, random: seeded(3), stop: () => false });
+    expect(b).toEqual(a);
+  });
+
   it('plays legal moves from both sides through a capped game', () => {
     let game: GameState = newGame(rulesWith(), ID);
     for (let i = 0; i < 12 && game.result.status === 'ongoing'; i++) {
