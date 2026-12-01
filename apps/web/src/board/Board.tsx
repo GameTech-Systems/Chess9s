@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, useRef, useState, type KeyboardEvent } from 'react';
 import type { Board as BoardData, Position, Square } from '@chess9s/engine';
 import { EMBLEM_URL } from '../brand';
 import {
@@ -13,6 +13,7 @@ import {
   viewRotation,
   type Highlights,
 } from './view';
+import { ARROW_KEYS, arrowTarget, rovingSquare, type ArrowKey } from './nav';
 
 // Setup key for pieces that belong to no side (engine's NEUTRAL; importing it would pull Ajv into the bundle).
 const NEUTRAL = 'neutral';
@@ -70,6 +71,14 @@ export const BOARD_ID = 'board';
 
 const unique = <T,>(xs: T[]): T[] => [...new Set(xs)];
 
+/** Read once with the board by a screen reader (S108). */
+const KEYS_HELP =
+  'Use the arrow keys to move between squares, and Enter or Space to pick up a piece or put it down.';
+
+/** What a square offers a player: a place to move to, a capture, or a piece that can move. */
+const offer = (target: { capture: boolean } | undefined, canMove: boolean): string =>
+  target ? (target.capture ? 'capture here' : 'move here') : canMove ? 'can move' : '';
+
 const EMPTY: Highlights = { targets: [], check: [], movable: [] };
 
 export function Board({
@@ -83,6 +92,9 @@ export function Board({
   target = false,
 }: BoardProps) {
   const uid = useId();
+  const svg = useRef<SVGSVGElement>(null);
+  // The square keyboard focus last stood on: the board is one tab stop, which rests there (S108).
+  const [focused, setFocused] = useState<string | null>(null);
   const rotate = viewRotation(board.sides.find((s) => s.id === seat));
   const typeLabel = new Map(board.squareTypes.map((t) => [t.id, t.label]));
   const labels = edgeLabels(rotate);
@@ -115,7 +127,20 @@ export function Board({
     return ring ? `${ring.name.toLowerCase()} ${name}` : name;
   };
   const bySquare = new Map(placed.map((p) => [p.at, p]));
-  const reachable = new Set([...highlights.movable, ...highlights.targets.map((t) => t.at)]);
+  const targetAt = new Map(highlights.targets.map((t) => [t.at, t]));
+  const movable = new Set(highlights.movable);
+  const stop = rovingSquare(
+    { selected: highlights.selected, movable: highlights.movable },
+    focused,
+    rotate,
+  );
+  /** Arrow keys move focus to the neighbor as drawn from this seat. */
+  const arrow = (e: KeyboardEvent, at: string) => {
+    if (!ARROW_KEYS.includes(e.key)) return;
+    e.preventDefault();
+    const next = arrowTarget(at, e.key as ArrowKey, rotate);
+    if (next) svg.current?.querySelector<SVGElement>(`[data-hit="${next}"]`)?.focus();
+  };
   const centerOf = (at: string) => {
     const { col, row } = toScreen(at, rotate);
     return { col, row, x: MARGIN + col * CELL + CELL / 2, y: MARGIN + row * CELL + CELL / 2 };
@@ -147,12 +172,15 @@ export function Board({
 
   return (
     <svg
+      ref={svg}
       className="board"
       viewBox={`0 0 ${TOTAL} ${TOTAL}`}
       role={onSquareClick ? 'group' : 'img'}
       aria-label={`Chess Nines board, ${seat} seat`}
+      {...(onSquareClick && { 'aria-describedby': `${uid}-help` })}
       {...(target && { id: BOARD_ID, tabIndex: -1 })}
     >
+      {onSquareClick && <desc id={`${uid}-help`}>{KEYS_HELP}</desc>}
       <defs>
         <linearGradient id={`${uid}-frame`} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="#2b2f3a" />
@@ -381,9 +409,12 @@ export function Board({
           {squares.map(({ at }) => {
             const { x, y } = centerOf(at);
             const piece = bySquare.get(at);
-            const name = piece
+            const base = piece
               ? `${at}, ${nameOf(piece)}, ${piece.stone ? 'stone' : piece.side}`
               : at;
+            const note =
+              highlights.selected === at ? 'selected' : offer(targetAt.get(at), movable.has(at));
+            const name = note ? `${base}, ${note}` : base;
             return (
               <rect
                 key={at}
@@ -395,14 +426,15 @@ export function Board({
                 fill="transparent"
                 role="button"
                 aria-label={name}
-                tabIndex={reachable.has(at) ? 0 : -1}
-                style={{ cursor: reachable.has(at) ? 'pointer' : 'default' }}
+                tabIndex={at === stop ? 0 : -1}
+                style={{ cursor: targetAt.has(at) || movable.has(at) ? 'pointer' : 'default' }}
                 onClick={() => onSquareClick(at)}
+                onFocus={() => setFocused(at)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
                     onSquareClick(at);
-                  }
+                  } else arrow(e, at);
                 }}
               />
             );

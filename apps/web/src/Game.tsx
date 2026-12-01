@@ -29,6 +29,7 @@ import {
 import { clearGuest, loadGuest, saveGuest, type Mode, type Store } from './game/guest';
 import { openRecord, saveRecordFile, type Opened } from './game/record';
 import { Board } from './board/Board';
+import { LiveRegion, useAnnouncer } from './Announcer';
 import { boardData, pieceLetters } from './board/data';
 import {
   DEFAULT_RULESET_ID,
@@ -321,6 +322,7 @@ export function Game({
   };
   const restart = () => {
     if (store) clearGuest(store);
+    announcer.newGame();
     // The time control chosen stays for the next game; its clock starts now.
     const fresh = newModel(rules, ruleset);
     setModel(timed ? startTimed(fresh, timed.control, timed.showOnly) : fresh);
@@ -379,8 +381,17 @@ export function Game({
     list.current?.scrollTo({ top: list.current.scrollHeight });
   }, [game.moves.length]);
 
+  const marks = highlights(model);
+  const announcer = useAnnouncer({
+    game,
+    selected: model.selected,
+    reach: model.showMoves ? marks.targets.length : null,
+    me: !three && mode === 'computer' ? side : undefined,
+  });
+
   return (
     <div className="table">
+      <LiveRegion text={announcer.text} />
       <div className="table-board">
         <Board
           board={boardData}
@@ -388,7 +399,7 @@ export function Game({
           seat={seat}
           players={rules.players}
           position={game.position}
-          highlights={highlights(model)}
+          highlights={marks}
           onSquareClick={(at) => !botTurn && setModel((m) => click(m, at))}
           target
         />
@@ -397,7 +408,6 @@ export function Game({
       <aside className="panel">
         <p
           className="status"
-          role="status"
           data-result={game.result.status}
           data-check={game.inCheck ? '' : undefined}
         >
@@ -486,7 +496,7 @@ export function Game({
         {three &&
           !over &&
           noticeLines(game).map((line) => (
-            <p key={line} className="facts notice" role="status">
+            <p key={line} className="facts notice">
               {line}
             </p>
           ))}

@@ -223,8 +223,10 @@ describe('a result screen for every end', () => {
       expect(html).toContain(`>${heading}<`);
       expect(html).toMatch(detail);
       expect(html).toContain(`data-result="${game.result.status}"`);
-      // Nothing can be moved once the game is over, and the way to a new game is there.
-      expect(html).not.toMatch(/data-hit="[a-i][1-9]"[^>]*tabindex="0"/);
+      // Nothing can be moved once the game is over (the board stays one tab stop, to read the
+      // squares), and the way to a new game is there.
+      expect(html).not.toMatch(/aria-label="[^"]*, (can move|move here|capture here)"/);
+      expect([...html.matchAll(/data-hit="[a-i][1-9]"[^>]*tabindex="0"/g)]).toHaveLength(1);
       expect(html).toContain('>New game<');
     },
     30_000,
