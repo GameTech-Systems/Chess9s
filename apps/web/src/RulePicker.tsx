@@ -6,7 +6,7 @@ import {
   statusMeaning,
   type RulesetInfo,
 } from './game/rules';
-import { rulesPath } from './links';
+import { LEARN_OFFER, rulesPath } from './links';
 import { JoinByCode } from './JoinByCode';
 import { Board } from './board/Board';
 import { boardData, pieceLetters } from './board/data';
@@ -114,6 +114,7 @@ export function RulePicker({
   onPlayOnline,
   onJoinRoom,
   linkTo,
+  learnHref,
   customs = [],
   onBuild,
   onEdit,
@@ -130,6 +131,8 @@ export function RulePicker({
   onJoinRoom?: (code: string) => void;
   /** In-app navigation for the rules links. */
   linkTo?: (to: string) => (e: React.MouseEvent) => void;
+  /** Where the guided first game is (S106); no offer without it. */
+  learnHref?: string;
   /** The player's own rulesets, kept in this browser. */
   customs?: RulesetInfo[];
   /** Open the builder with a new draft for this player count. */
@@ -238,6 +241,14 @@ export function RulePicker({
       <CoastPieces />
 
       {onJoinRoom && <JoinByCode onJoin={onJoinRoom} />}
+
+      {learnHref && (
+        <p className="learn-offer">
+          <a href={learnHref} onClick={linkTo?.(learnHref)} data-learn-offer="">
+            {LEARN_OFFER}
+          </a>
+        </p>
+      )}
 
       <h2 id="picker-title">Choose a game</h2>
       <div className="modes" role="group" aria-label="Players">

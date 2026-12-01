@@ -17,6 +17,7 @@ describe('pages loaded on demand (row 4, S95)', () => {
       'Builder',
       'CreateRoom',
       'HowToPlay',
+      'Learn',
       'OnlineRoom',
       'Privacy',
       'RulesPage',

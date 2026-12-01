@@ -1,10 +1,11 @@
 import { Suspense, useEffect, useState } from 'react';
 import { Game } from './Game';
 import { RulePicker } from './RulePicker';
-import { Builder, CreateRoom, HowToPlay, OnlineRoom, Privacy, RulesPage } from './pages';
+import { Builder, CreateRoom, HowToPlay, Learn, OnlineRoom, Privacy, RulesPage } from './pages';
 import {
   DISCUSSIONS_URL,
   FEEDBACK_URL,
+  LEARN_PATH,
   LICENSES_PATH,
   RIGHTS_HOLDER,
   STORY_SITE_URL,
@@ -31,6 +32,7 @@ import { appUpdates, type AppUpdates } from './offline/updates';
 export const PRIVACY_PATH = '/privacy';
 export const BUILD_PATH = '/build';
 export const HOW_PATH = '/how-to-play';
+export { LEARN_PATH };
 
 function browserStore(): Store | null {
   try {
@@ -54,19 +56,21 @@ export const roomCodeOf = (pathname: string): string | undefined =>
 /** Which page a URL path shows. Anything unknown is the game: the host falls back to index.html. */
 export const pageOf = (
   pathname: string,
-): 'privacy' | 'how' | 'rules' | 'build' | 'room' | 'game' => {
+): 'privacy' | 'how' | 'learn' | 'rules' | 'build' | 'room' | 'game' => {
   const bare = pathname.replace(/\/+$/, '');
   return bare === PRIVACY_PATH
     ? 'privacy'
     : bare === HOW_PATH
       ? 'how'
-      : bare === BUILD_PATH
-        ? 'build'
-        : rulesIdOf(pathname) !== undefined
-          ? 'rules'
-          : roomCodeOf(pathname) !== undefined
-            ? 'room'
-            : 'game';
+      : bare === LEARN_PATH
+        ? 'learn'
+        : bare === BUILD_PATH
+          ? 'build'
+          : rulesIdOf(pathname) !== undefined
+            ? 'rules'
+            : roomCodeOf(pathname) !== undefined
+              ? 'room'
+              : 'game';
 };
 
 /**
@@ -77,7 +81,7 @@ export const canonicalOf = (pathname: string): string => {
   const bare = pathname.replace(/\/+$/, '');
   const page = pageOf(pathname);
   const path =
-    page === 'privacy' || page === 'how'
+    page === 'privacy' || page === 'how' || page === 'learn'
       ? bare
       : page === 'rules'
         ? `/rules/${rulesIdOf(pathname)}`
@@ -91,15 +95,17 @@ export const titleOf = (page: ReturnType<typeof pageOf>, rulesName?: string): st
   const part =
     page === 'how'
       ? 'How to play'
-      : page === 'privacy'
-        ? 'Privacy'
-        : page === 'build'
-          ? 'Change ruleset'
-          : page === 'rules'
-            ? `${rulesName ?? 'Rules'} rules`
-            : page === 'room'
-              ? 'Online room'
-              : undefined;
+      : page === 'learn'
+        ? 'Learn by playing'
+        : page === 'privacy'
+          ? 'Privacy'
+          : page === 'build'
+            ? 'Change ruleset'
+            : page === 'rules'
+              ? `${rulesName ?? 'Rules'} rules`
+              : page === 'room'
+                ? 'Online room'
+                : undefined;
   return part ? `${part} · Chess Nines` : SITE_TITLE;
 };
 
@@ -202,19 +208,21 @@ export function App({
   const subtitle =
     page === 'how'
       ? 'How to play'
-      : page === 'rules'
-        ? 'Rules'
-        : page === 'build'
-          ? 'Change ruleset'
-          : page === 'room' || (creating && page === 'game')
-            ? 'Online'
-            : picked && page === 'game'
-              ? `Hot-seat · ${picked.players} players`
-              : 'Play in your browser · no account needed';
+      : page === 'learn'
+        ? 'Learn by playing'
+        : page === 'rules'
+          ? 'Rules'
+          : page === 'build'
+            ? 'Change ruleset'
+            : page === 'room' || (creating && page === 'game')
+              ? 'Online'
+              : picked && page === 'game'
+                ? `Hot-seat · ${picked.players} players`
+                : 'Play in your browser · no account needed';
   return (
     <main className="page">
       {/* Row 6 (S95): first in the tab order wherever a board may be played; hidden (CSS) when none is drawn. */}
-      {(page === 'game' || page === 'room') && (
+      {(page === 'game' || page === 'room' || page === 'learn') && (
         <a
           className="skip-link"
           href={`#${BOARD_ID}`}
@@ -258,6 +266,15 @@ export function App({
       >
         {page === 'privacy' ? (
           <Privacy />
+        ) : page === 'learn' ? (
+          <Learn
+            store={store}
+            linkTo={go}
+            onPlay={() => {
+              play(findRuleset(DEFAULT_RULESET_ID)!);
+              navigate('/');
+            }}
+          />
         ) : page === 'how' ? (
           <HowToPlay
             linkTo={go}
@@ -336,6 +353,7 @@ export function App({
             onPlayOnline={setCreating}
             onJoinRoom={(code) => navigate(roomPath(code))}
             linkTo={go}
+            learnHref={LEARN_PATH}
             customs={customs.map(customInfo)}
             onBuild={(n) => {
               setEditing(undefined);

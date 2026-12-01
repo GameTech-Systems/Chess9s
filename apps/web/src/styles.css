@@ -1575,3 +1575,122 @@ a:hover {
 .explainer-3p-body > div {
   flex: 1 1 16rem;
 }
+
+/* Learn by playing (S106): the offer, the list of lessons, the lesson's words and its buttons. */
+.learn-offer {
+  margin: 0;
+  text-align: center;
+  font-size: 1.05rem;
+}
+.learn-offer a {
+  display: inline-block;
+  padding: 0.55rem 1.1rem;
+  min-height: 44px;
+  box-sizing: border-box;
+  border: 1px solid color-mix(in srgb, var(--gold) 55%, transparent);
+  border-radius: 999px;
+  color: var(--gold-text);
+}
+.learn-page {
+  display: grid;
+  gap: 0.9rem;
+  width: 100%;
+  justify-items: center;
+}
+.lesson-steps ol {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lesson-step,
+.lesson-finish button,
+.lesson-finish a {
+  min-width: 44px;
+  min-height: 44px;
+  box-sizing: border-box;
+  border: 1px solid color-mix(in srgb, var(--gold) 55%, transparent);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+.lesson-finish button,
+.lesson-finish a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 1rem;
+  text-decoration: none;
+}
+.lesson-step[data-done] {
+  background: color-mix(in srgb, var(--gold) 22%, transparent);
+}
+.lesson-step[aria-current='step'] {
+  border-width: 2px;
+  border-color: var(--gold);
+}
+.lesson-step:focus-visible,
+.lesson-finish button:focus-visible,
+.lesson-finish a:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+.lesson-card h2 {
+  margin: 0.1rem 0 0.4rem;
+  font-size: 1.3rem;
+  letter-spacing: 0.04em;
+}
+.lesson-card p {
+  margin: 0 0 0.6rem;
+}
+.lesson-card .status {
+  font-size: 1rem;
+  letter-spacing: 0;
+}
+.lesson-card .status[data-note='hint'],
+.lesson-card .status[data-note='square'],
+.lesson-card .status[data-note='piece'] {
+  border-color: var(--gold);
+  background: color-mix(in srgb, var(--gold) 14%, transparent);
+}
+.lesson-card button {
+  margin-top: 0.1rem;
+}
+.lesson-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+.lesson-finish {
+  display: grid;
+  gap: 0.8rem;
+  width: min(100%, 36rem);
+  justify-items: start;
+}
+.lesson-finish h2,
+.lesson-finish p {
+  margin: 0;
+}
+@media (max-width: 700px) {
+  /* The lesson's words sit above the board, like the status line of a game. */
+  .panel > .lesson-card {
+    order: 0;
+    max-width: 36rem;
+    width: 100%;
+    margin-inline: auto;
+  }
+  .panel > .lesson-actions {
+    max-width: 36rem;
+    width: 100%;
+    margin-inline: auto;
+  }
+  .lesson-card h2 {
+    font-size: 1.15rem;
+  }
+}

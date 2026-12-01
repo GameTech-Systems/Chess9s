@@ -842,6 +842,7 @@ export function Game({
       {showRules && (
         <RulesScreen
           heading="Quick Start Guide"
+          learn
           ruleset={ruleset}
           missing={missing.map((f) => f.label)}
           onClose={() => setShowRules(false)}

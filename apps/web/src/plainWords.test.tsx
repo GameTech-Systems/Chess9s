@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import registry from '../../../rules/parameters.json';
 import { listRulesets } from './game/rules';
 import { PRESET_SUMMARIES } from './RulePicker';
+import { LESSONS } from './learn/lessons';
 
 // What players read must carry no project shorthand: no D/S/I codes, no decision numbers, no
 // "provisional", no version strings (S92, D85, D5). The references live in the decision records.
@@ -24,6 +25,13 @@ const strings: [string, string][] = [
   ...listRulesets().flatMap((r): [string, string][] => [
     [`ruleset ${r.id} name`, r.name],
     [`ruleset ${r.id} description`, r.description],
+  ]),
+  ...LESSONS.flatMap((l): [string, string][] => [
+    [`lesson ${l.id} title`, l.title],
+    [`lesson ${l.id} text`, l.text],
+    [`lesson ${l.id} task`, l.task],
+    [`lesson ${l.id} hint`, l.hint],
+    [`lesson ${l.id} after`, l.after],
   ]),
   ...Object.entries(PRESET_SUMMARIES).map(([id, s]): [string, string] => [`summary ${id}`, s]),
   ...(registry.parameters as Param[]).flatMap((p): [string, string][] => [

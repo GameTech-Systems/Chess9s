@@ -245,7 +245,7 @@ describe('launch files', () => {
 
   it('the sitemap lists the pages and every preset rules page, and nothing private', () => {
     const sitemap = file('../public/sitemap.xml');
-    for (const path of ['/', '/how-to-play', '/privacy']) {
+    for (const path of ['/', '/how-to-play', '/learn', '/privacy']) {
       expect(sitemap).toContain(`<loc>https://chess9s.com${path}</loc>`);
     }
     for (const id of [...HOME_PRESETS[2], ...HOME_PRESETS[3]]) {

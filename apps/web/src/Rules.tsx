@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { settingsVsStandard, statusLabel, statusMeaning, type RulesetInfo } from './game/rules';
-import { RULES_DOC_URL, rulesPath } from './links';
+import { LEARN_OFFER, LEARN_PATH, RULES_DOC_URL, rulesPath } from './links';
 
 /** What every 2-player game shares; the ruleset's own settings follow. */
 export const HOW_TO_PLAY = [
@@ -53,6 +53,7 @@ export function RulesScreen({
   ruleset,
   missing,
   onClose,
+  learn = false,
 }: {
   /** Shown above the ruleset's name, such as "Quick Start Guide". */
   heading?: string;
@@ -62,6 +63,8 @@ export function RulesScreen({
   > & { players?: 2 | 3 };
   missing: string[];
   onClose: () => void;
+  /** Offer the guided first game (S106): in the Quick Start Guide, for a player who is new. */
+  learn?: boolean;
 }) {
   const box = useRef<HTMLDivElement>(null);
   // The game re-renders every second (elapsed time), so the latest onClose is read from a ref
@@ -108,6 +111,13 @@ export function RulesScreen({
           {statusMeaning(ruleset.status, ruleset.custom)}
         </p>
         {ruleset.description && <p>{ruleset.description}</p>}
+        {learn && (
+          <p className="learn-offer">
+            <a href={LEARN_PATH} data-learn-offer="">
+              {LEARN_OFFER}
+            </a>
+          </p>
+        )}
         <h3>How to play</h3>
         <ul>
           {howToPlay(ruleset.players ?? 2).map((line) => (
