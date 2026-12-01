@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { isClocked } from '@chess9s/engine';
 import { RANDOM_SEAT, type SeatChoice } from '@chess9s/online/protocol';
 import { RoomRulesetCard } from './RoomRulesetCard';
 import { createMessage, createRoom, type Fetch } from './game/api';
 import type { Store } from './game/guest';
 import { saveSeat } from './game/onlineStore';
+import { HARD_REDUCED_NOTE, hardReduced, warmUp } from './game/botClient';
 import { LEVELS, type Level } from './game/bots';
 import type { RulesetInfo } from './game/rules';
 import { chooseSeat, sidesOf, toggleComputer } from './game/roomSetup';
@@ -58,6 +59,13 @@ export function CreateRoom({
   const [problem, setProblem] = useState<string | null>(null);
   /** A computer seat's level: as chosen, else its default (Easy for the Dragon, Medium otherwise, as levelOf). */
   const levelFor = (side: string): Level => levels[side] ?? (side === DRAGON ? 'Easy' : 'Medium');
+  // A computer seat picked: its worker starts now, not at its first move (S107).
+  const withComputer = computer.length > 0;
+  useEffect(() => {
+    if (withComputer) warmUp();
+  }, [withComputer]);
+  const hardNote =
+    three && computer.some((side) => levelFor(side) === 'Hard') && hardReduced('Hard');
   const create = async () => {
     setBusy(true);
     setProblem(null);
@@ -149,6 +157,7 @@ export function CreateRoom({
             </div>
           </div>
         ))}
+      {hardNote && <p className="facts small">{HARD_REDUCED_NOTE}</p>}
       <p className="facts small">
         {seat === RANDOM_SEAT
           ? 'Your seat is drawn at random when the room is made. '

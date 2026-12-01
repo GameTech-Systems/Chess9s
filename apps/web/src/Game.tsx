@@ -8,7 +8,13 @@ import { JoinByCode } from './JoinByCode';
 import { addSpent, formatElapsed, formatLeft, play, soundsFor } from './game/aids';
 import { clockSeats, controlText, SHOW_ONLY_HELP } from './game/clockText';
 import { controlById, hotSeatControls, timeControls } from './game/timeControls';
-import { searchMove, type BotSearch } from './game/botClient';
+import {
+  HARD_REDUCED_NOTE,
+  hardReduced,
+  searchMove,
+  warmUp,
+  type BotSearch,
+} from './game/botClient';
 import {
   DEFAULT_LEVEL_2P,
   LEVELS,
@@ -224,6 +230,16 @@ export function Game({
     setSide(s);
     if (view !== 'follow') setView(s as View);
   };
+  // The computer's worker starts as soon as the computer is in the game, not at its first move (S107).
+  const withComputer = three ? bots.length > 0 : mode === 'computer';
+  useEffect(() => {
+    if (withComputer) warmUp();
+  }, [withComputer]);
+  // Where Hard cannot think in the background, it plays at Medium's settings and says so (D102).
+  const hardChosen = three
+    ? bots.some((b) => levelOf(game, levels, b) === 'Hard')
+    : level === 'Hard';
+  const hardNote = hardChosen && hardReduced('Hard');
   useEffect(() => {
     if (!botTurn) return;
     let search: BotSearch | undefined;
@@ -691,12 +707,14 @@ export function Game({
               ))}
             </Labeled>
             <p className="facts small">{levelHelp}</p>
+            {hardNote && <p className="facts small">{HARD_REDUCED_NOTE}</p>}
           </>
         )}
 
         {three && (
           <>
             <p className="facts small">{levelHelp}</p>
+            {hardNote && <p className="facts small">{HARD_REDUCED_NOTE}</p>}
             <Labeled label="Computer plays as">
               {game.order.map((side) => (
                 <button

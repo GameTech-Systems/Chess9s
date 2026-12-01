@@ -4,8 +4,8 @@
 // checks that move exactly as it checks a person's: a bad one is refused and the seat waits.
 // If this browser is away, the seat is away, and the room waits for it as for a person (D51).
 import { toNotation } from '@chess9s/engine';
-import { searchMove, type BotSearch } from './botClient';
-import { levelOf, type Level } from './bots';
+import { searchMove, warmUp, type BotSearch } from './botClient';
+import { DEFAULT_LEVEL_2P, levelOf, type Level } from './bots';
 import { RoomConnection, type ClosedWhy, type SocketLike, type Status } from './connection';
 import { applyServer, canPlay, setConnection, startOnline, type Online } from './online';
 import type { ServerMessage } from '@chess9s/online/protocol';
@@ -36,6 +36,7 @@ export class ComputerSeat {
   constructor(private readonly deps: ComputerSeatDeps) {}
 
   start(): void {
+    warmUp(); // The worker loads while the room connects, not at the seat's first move (S107).
     const { code, token } = this.deps;
     const conn = new RoomConnection({
       open: this.deps.open,
@@ -109,7 +110,8 @@ export class ComputerSeat {
             this.sentFor = position;
           }
         },
-        levelOf(game, this.deps.level ? { [this.deps.seat]: this.deps.level } : {}, this.deps.seat),
+        this.deps.level ??
+          (game.rules.players === 3 ? levelOf(game, {}, this.deps.seat) : DEFAULT_LEVEL_2P),
       );
     }, BOT_DELAY_MS);
   }

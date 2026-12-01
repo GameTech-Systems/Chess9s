@@ -9,6 +9,7 @@ import { createRules, HOME_PRESETS, listRulesets, ruleset } from './game/rules';
 import { fromGame, newModel } from './game/session';
 import { saveGuest } from './game/guest';
 import { preloadPages } from './pages';
+import { HARD_REDUCED_NOTE } from './game/botClient';
 
 // The app's on-demand pages (row 4, S95) render at once once loaded.
 beforeAll(preloadPages);
@@ -341,6 +342,24 @@ describe('2-player games against the computer (owner note, 28 Nov 2026)', () => 
     game = playMove(game, game.legal[0]!);
     const html = saved({ game });
     expect(html).toMatch(/role="status"[^>]*>Computer is thinking…</);
+  });
+
+  it('takes no taps and no undo while the computer thinks, and says so only then', () => {
+    let { game } = newModel();
+    game = playMove(game, game.legal[0]!);
+    const html = saved({ game });
+    expect(html).toContain('is thinking');
+    expect(html).toMatch(/<button[^>]*disabled[^>]*>Undo/);
+    // Its own move first waits for Start: nothing is thinking, so the board is the person's.
+    expect(saved({ side: 'light' })).not.toContain('is thinking');
+  });
+
+  // S107 (D102): the test runs with no Web Worker, as an old browser would.
+  it('says Hard plays at Medium here, only where Hard is chosen and cannot run', () => {
+    const note = HARD_REDUCED_NOTE.replace("'", '&#x27;');
+    expect(saved({ side: 'dark', level: 'Hard' })).toContain(note);
+    expect(saved({ side: 'dark', level: 'Medium' })).not.toContain(note);
+    expect(render()).not.toContain(note);
   });
 
   it('offers no side or level in hot-seat play', () => {
