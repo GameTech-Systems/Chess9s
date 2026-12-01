@@ -3,6 +3,7 @@ import registry from '../../../rules/parameters.json';
 import { listRulesets } from './game/rules';
 import { PRESET_SUMMARIES } from './RulePicker';
 import { LESSONS } from './learn/lessons';
+import { SELF_PLAY_NOTES } from './RulesPage';
 
 // What players read must carry no project shorthand: no D/S/I codes, no decision numbers, no
 // "provisional", no version strings (S92, D85, D5). The references live in the decision records.
@@ -25,6 +26,10 @@ const strings: [string, string][] = [
   ...listRulesets().flatMap((r): [string, string][] => [
     [`ruleset ${r.id} name`, r.name],
     [`ruleset ${r.id} description`, r.description],
+  ]),
+  ...Object.entries(SELF_PLAY_NOTES).flatMap(([id, n]): [string, string][] => [
+    [`self-play note ${id} title`, n.title],
+    ...n.lines.map((l, i): [string, string] => [`self-play note ${id} line ${i + 1}`, l]),
   ]),
   ...LESSONS.flatMap((l): [string, string][] => [
     [`lesson ${l.id} title`, l.title],

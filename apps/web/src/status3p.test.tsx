@@ -103,3 +103,30 @@ describe("the explainer's line for the last King matches the rulesets", () => {
     expect(line).toMatch(/Easy Start[^.]*either/i);
   });
 });
+
+describe('how the computer found the sides, on the Standard (3-player) page only (D106)', () => {
+  const page = (id: string) => renderToStaticMarkup(<App path={`/rules/${id}`} />);
+
+  it('gives the results of the full depth-3 run, as the report has them', () => {
+    const html = page('heavy-h3-3p');
+    expect(html).toContain('data-self-play=""');
+    expect(html).toContain('How the computer found the sides');
+    expect(html).toContain('2,076 games');
+    expect(html).toContain('Dark 31.0%, Light 32.2% and Dragon 36.8%');
+    expect(html).toContain('28–38%');
+    const report = readFileSync(
+      new URL('../../../docs/fairness/heavy-h3-3p.depth3-full.md', import.meta.url),
+      'utf8',
+    );
+    expect(report).toContain('31.0% (29.1–33.0%)');
+    expect(report).toContain('32.2% (30.2–34.2%)');
+    expect(report).toContain('36.8% (34.8–38.9%)');
+    expect(report).toContain('2076');
+  });
+
+  it('is on no other rules page: the other rulesets have no full run', () => {
+    for (const id of ['standard-2p', 'draft-3p', 'easy-3p', 'standard-3p', 'light-3p']) {
+      expect(page(id), id).not.toContain('data-self-play');
+    }
+  });
+});

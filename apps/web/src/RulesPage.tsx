@@ -103,6 +103,21 @@ function PawnTable({ safeZones }: { safeZones: unknown }) {
 }
 
 /**
+ * How the computer found the sides (owner, 1 Dec 2026, D106): the result of a ruleset's full
+ * self-play run, for the rulesets that have one. Only Standard (3-player), `heavy-h3-3p`, has:
+ * `docs/fairness/heavy-h3-3p.depth3-full.md`, 2,076 games at depth 3, verdict pass.
+ */
+export const SELF_PLAY_NOTES: Record<string, { title: string; lines: string[] }> = {
+  'heavy-h3-3p': {
+    title: 'How the computer found the sides',
+    lines: [
+      'We had the computer play Standard (3-player) against itself, with every seat looking three moves ahead (the Hard level). In 2,076 games the seats scored Dark 31.0%, Light 32.2% and Dragon 36.8%. A win counts one point and a draw is shared, so an even split would be 33%. All three seats landed inside the 28–38% range we set for a fair game.',
+      "The computer doesn't play like a person, so games between people will tell us more. If you find one seat has the edge, tell us in Discussions.",
+    ],
+  },
+};
+
+/**
  * The full rules of one ruleset at /rules/<id>: every setting it plays, read from the data, so
  * the page always matches the ruleset that is loaded.
  */
@@ -161,6 +176,14 @@ export function RulesPage({
           {info.defaultFor === 3 && ' · the default 3-player ruleset'}
         </p>
         {info.description && <p>{info.description}</p>}
+        {SELF_PLAY_NOTES[info.id] && (
+          <section data-self-play="">
+            <h3>{SELF_PLAY_NOTES[info.id]!.title}</h3>
+            {SELF_PLAY_NOTES[info.id]!.lines.map((line) => (
+              <p key={line}>{line}</p>
+            ))}
+          </section>
+        )}
         {info.custom && <p className="meta">Your own ruleset: it is kept in this browser only.</p>}
         {info.playable && onPlay && (
           <button type="button" className="again" onClick={() => onPlay(info)}>
