@@ -67,3 +67,15 @@ describe('the Phoenix Nest (I54)', () => {
     expect(rules).toContain('Phoenix Nest');
   });
 });
+
+describe('the 3-player explainer board stays in its box (I55)', () => {
+  it('resets the global .board size so it cannot overflow the 9rem wrapper', () => {
+    const css = readFileSync(new URL('./styles.css', import.meta.url), 'utf8');
+    const rule = /\.explainer-board \.board\s*\{([^}]*)\}/.exec(css);
+    expect(rule, 'a ".explainer-board .board" rule').not.toBeNull();
+    const body = rule![1]!;
+    expect(body).toMatch(/width:\s*100%/);
+    expect(body).toMatch(/min-width:\s*0/);
+    expect(body).toMatch(/max-width:\s*none/);
+  });
+});
