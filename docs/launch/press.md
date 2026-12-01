@@ -18,7 +18,7 @@ Chess Nines is chess on a 9×9 board with five extra pieces, a gray void across 
 - **Rules are settings.** Every rule is a setting with a default and a list of options. The ruleset builder changes them, exports the result and shares it as a link. Each ruleset has a rules page generated from the same data the game plays.
 - **Fairness is tested in the open.** Standard for 2 players: bot self-play of 2,000 games at each of two search depths gave the first player 50.2% and 50.1%, inside the 47 to 53% band the project set before running it ([report](../fairness/standard-2p.md)). Standard for 3 players has its own balance report. Both are Candidates; nothing is Official until there are players to discuss it ([Governance](../GOVERNANCE.md)).
 - **Honest status:** the other 3-player rulesets are marked "In testing". Tournaments come later, once there are players.
-- **Privacy:** no accounts, no analytics, no cookies. The privacy page says what the browser and the room server keep.
+- **Privacy:** no accounts, no analytics, no cookies. Games, rulesets and room seats are kept only in the player's own browser storage; online rooms are deleted 24 hours after the game ends, or after 7 days with no move. The privacy page says the rest.
 - **Code:** published at [GitHub](https://github.com/GameTech-Systems/Chess9s) under the PolyForm Shield License 1.0.0. It is source-available, not open source: read it, run it, test your own variants, but don't ship a substitute for the game. The name, art and story are All Rights Reserved.
 - **Built with:** TypeScript, React and Vite; one Cloudflare Worker serves the app and the rooms.
 
