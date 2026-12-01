@@ -53,10 +53,13 @@ export const rulesIdOf = (pathname: string): string | undefined =>
 export const roomCodeOf = (pathname: string): string | undefined =>
   /^\/room\/([A-Za-z0-9]+)\/?$/.exec(pathname)?.[1]?.toUpperCase();
 
-/** Which page a URL path shows. Anything unknown is the game: the host falls back to index.html. */
+/**
+ * Which page a URL path shows. The host falls back to index.html for any path, so the app decides:
+ * the root is the game, a known path is its page, and anything else is the not-found page (I47).
+ */
 export const pageOf = (
   pathname: string,
-): 'privacy' | 'how' | 'learn' | 'rules' | 'build' | 'room' | 'game' => {
+): 'privacy' | 'how' | 'learn' | 'rules' | 'build' | 'room' | 'game' | 'notfound' => {
   const bare = pathname.replace(/\/+$/, '');
   return bare === PRIVACY_PATH
     ? 'privacy'
@@ -70,7 +73,9 @@ export const pageOf = (
             ? 'rules'
             : roomCodeOf(pathname) !== undefined
               ? 'room'
-              : 'game';
+              : bare === ''
+                ? 'game'
+                : 'notfound';
 };
 
 /**
@@ -105,9 +110,35 @@ export const titleOf = (page: ReturnType<typeof pageOf>, rulesName?: string): st
               ? `${rulesName ?? 'Rules'} rules`
               : page === 'room'
                 ? 'Online room'
-                : undefined;
+                : page === 'notfound'
+                  ? 'Page not found'
+                  : undefined;
   return part ? `${part} · Chess Nines` : SITE_TITLE;
 };
+
+/**
+ * The page for a path nothing answers (I47, S110). The host still answers 200 with the app (the
+ * single-page fallback), so the page tells crawlers itself: React puts the robots tag in the head
+ * while it is shown and takes it out when the reader leaves.
+ */
+function NotFound({ linkTo }: { linkTo: (to: string) => (e: React.MouseEvent) => void }) {
+  return (
+    <section className="not-found">
+      <meta name="robots" content="noindex" />
+      <h2>Page not found</h2>
+      <p>There is nothing at this address. It may have moved, or the link may have a typo.</p>
+      <p>
+        <a href="/" onClick={linkTo('/')}>
+          Play Chess Nines
+        </a>
+        {' · '}
+        <a href={HOW_PATH} onClick={linkTo(HOW_PATH)}>
+          How to play
+        </a>
+      </p>
+    </section>
+  );
+}
 
 export function App({
   path,
@@ -212,13 +243,15 @@ export function App({
         ? 'Learn by playing'
         : page === 'rules'
           ? 'Rules'
-          : page === 'build'
-            ? 'Change ruleset'
-            : page === 'room' || (creating && page === 'game')
-              ? 'Online'
-              : picked && page === 'game'
-                ? `Hot-seat · ${picked.players} players`
-                : 'Play in your browser · no account needed';
+          : page === 'notfound'
+            ? 'Page not found'
+            : page === 'build'
+              ? 'Change ruleset'
+              : page === 'room' || (creating && page === 'game')
+                ? 'Online'
+                : picked && page === 'game'
+                  ? `Hot-seat · ${picked.players} players`
+                  : 'Play in your browser · no account needed';
   return (
     <main className="page">
       {/* Row 6 (S95): first in the tab order wherever a board may be played; hidden (CSS) when none is drawn. */}
@@ -264,7 +297,9 @@ export function App({
           </p>
         }
       >
-        {page === 'privacy' ? (
+        {page === 'notfound' ? (
+          <NotFound linkTo={go} />
+        ) : page === 'privacy' ? (
           <Privacy />
         ) : page === 'learn' ? (
           <Learn
