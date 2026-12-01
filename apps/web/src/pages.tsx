@@ -35,6 +35,7 @@ export function onDemand<P extends object>(load: () => Promise<ComponentType<P>>
 export const Builder = onDemand(() => import('./Builder').then((m) => m.Builder));
 export const CreateRoom = onDemand(() => import('./CreateRoom').then((m) => m.CreateRoom));
 export const HowToPlay = onDemand(() => import('./HowToPlay').then((m) => m.HowToPlay));
+export const Learn = onDemand(() => import('./Learn').then((m) => m.Learn));
 export const OnlineRoom = onDemand(() => import('./OnlineRoom').then((m) => m.OnlineRoom));
 export const Privacy = onDemand(() => import('./Privacy').then((m) => m.Privacy));
 export const RulesPage = onDemand(() => import('./RulesPage').then((m) => m.RulesPage));
@@ -44,6 +45,7 @@ export const ON_DEMAND = [
   'Builder',
   'CreateRoom',
   'HowToPlay',
+  'Learn',
   'OnlineRoom',
   'Privacy',
   'RulesPage',
@@ -52,6 +54,6 @@ export const ON_DEMAND = [
 /** Load every page now: tests that render the app call it first. */
 export const preloadPages = async (): Promise<void> => {
   await Promise.all(
-    [Builder, CreateRoom, HowToPlay, OnlineRoom, Privacy, RulesPage].map((p) => p.preload()),
+    [Builder, CreateRoom, HowToPlay, Learn, OnlineRoom, Privacy, RulesPage].map((p) => p.preload()),
   );
 };
