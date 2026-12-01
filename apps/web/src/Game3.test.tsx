@@ -399,34 +399,33 @@ describe('the computer in 3-player games (S58)', () => {
     for (const label of ['Dark', 'Light', 'Dragon']) {
       expect(html).toMatch(new RegExp(`aria-pressed="false"[^>]*>${label}<`));
     }
-    for (const level of ['Random', 'Hard']) expect(html).toContain(level);
-    for (const level of ['Easy', 'Medium']) expect(html).not.toContain(level);
+    for (const level of ['Simple', 'Medium', 'Hard']) expect(html).toContain(level);
+    expect(html).not.toContain('Random');
     expect(html).not.toContain('computer level"');
     expect(html).not.toContain('aria-label="Opponent"');
   });
 
-  it("offers each computer seat's level: only Random and Hard; Random for the Dragon, Hard for a Kinged seat (D107)", () => {
+  it("offers each computer seat's level: Simple, Medium and Hard; Medium for the Dragon, Hard for a Kinged seat (D107)", () => {
     const { game } = fresh();
     const store = memory();
     saveGuest(store, { game, mode: 'hot-seat', bots: ['dragon', 'dark'] });
     const html = renderToStaticMarkup(<Game store={store} ruleset={info('standard-3p')} />);
     const group = (seat: string) =>
       html.match(new RegExp(`aria-label="${seat} computer level">(.*?)</div>`))?.[1] ?? '';
-    expect(group('Dragon')).toMatch(/aria-pressed="true"[^>]*>Random</);
-    expect(group('Dragon')).toMatch(/aria-pressed="false"[^>]*>Hard</);
-    expect(group('Dark')).toMatch(/aria-pressed="true"[^>]*>Hard</);
     for (const seat of ['Dragon', 'Dark']) {
-      expect(group(seat)).not.toMatch(/>Easy</);
-      expect(group(seat)).not.toMatch(/>Medium</);
+      expect(group(seat).match(/<button/g)).toHaveLength(3);
+      for (const label of ['Simple', 'Medium', 'Hard']) expect(group(seat)).toContain(`>${label}<`);
     }
+    expect(group('Dragon')).toMatch(/aria-pressed="true"[^>]*>Medium</);
+    expect(group('Dark')).toMatch(/aria-pressed="true"[^>]*>Hard</);
     expect(html).toContain(
-      'Computer levels: Random plays any legal move; Hard looks three moves ahead',
+      'Computer levels: Simple plays any legal move; Medium plays the best move it sees right now; Hard looks three moves ahead',
     );
-    expect(html).not.toContain('Easy looks one move ahead');
+    expect(html).not.toContain('looks two moves ahead');
     expect(html).not.toContain('Light computer level');
   });
 
-  it('shows a level an earlier version saved as the nearest one offered: Easy as Random, Medium as Hard', () => {
+  it('shows a level an earlier version saved: Easy (the greedy player) as Medium, depth-2 Medium as Hard', () => {
     const { game } = fresh();
     const store = memory();
     saveGuest(store, {
@@ -439,7 +438,7 @@ describe('the computer in 3-player games (S58)', () => {
     const group = (seat: string) =>
       html.match(new RegExp(`aria-label="${seat} computer level">(.*?)</div>`))?.[1] ?? '';
     expect(group('Dragon')).toMatch(/aria-pressed="true"[^>]*>Hard</);
-    expect(group('Dark')).toMatch(/aria-pressed="true"[^>]*>Random</);
+    expect(group('Dark')).toMatch(/aria-pressed="true"[^>]*>Medium</);
   });
 
   it('restores a level chosen for a computer seat', () => {

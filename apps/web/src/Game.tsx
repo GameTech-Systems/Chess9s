@@ -19,6 +19,8 @@ import {
   DEFAULT_LEVEL_2P,
   LEVELS,
   LEVELS_3P,
+  LEVEL_HELP_3P,
+  LEVEL_LABEL_3P,
   LEVEL_HELP,
   canToggleBot,
   followSeat,
@@ -86,10 +88,9 @@ const VIEWS: { id: View; label: string; players: 2 | 3 }[] = [
 const pretty = (id: string) => id.replace(/-/g, ' ');
 
 /** "Computer levels: Random plays any legal move; Easy looks one move ahead; …". */
-const helpFor = (levels: readonly Level[]) =>
-  `Computer levels: ${levels.map((l) => `${l} ${l === 'Random' ? 'plays ' : ''}${LEVEL_HELP[l]}`).join('; ')}.`;
-const levelHelp = helpFor(LEVELS);
-const levelHelp3p = helpFor(LEVELS_3P);
+const levelHelp = `Computer levels: ${LEVELS.map((l) => `${l} ${l === 'Random' ? 'plays ' : ''}${LEVEL_HELP[l]}`).join('; ')}.`;
+/** The same for a 3-player seat: Simple plays random moves, Medium the best move it sees, Hard searches. */
+const levelHelp3p = `Computer levels: ${LEVELS_3P.map((l) => `${LEVEL_LABEL_3P[l]} ${LEVEL_HELP_3P[l]}`).join('; ')}.`;
 const title = (id: string) => id.charAt(0).toUpperCase() + id.slice(1);
 
 /** Lost piece types with counts: "pawn ×3, rook". */
@@ -753,7 +754,7 @@ export function Game({
                       aria-pressed={levelOf(game, levels, side) === level}
                       onClick={() => setLevels((l) => ({ ...l, [side]: level }))}
                     >
-                      {level}
+                      {LEVEL_LABEL_3P[level]}
                     </button>
                   ))}
                 </Labeled>
