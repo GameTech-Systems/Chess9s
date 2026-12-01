@@ -1572,6 +1572,13 @@ a:hover {
   flex: 0 0 9rem;
   max-width: 9rem;
 }
+.explainer-board .board {
+  /* I55: the global .board rule (min-width 280px, width up to 880px) made the board overflow its 9rem box. */
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  filter: drop-shadow(0 8px 16px rgb(0 0 0 / 0.45));
+}
 .explainer-3p-body > div {
   flex: 1 1 16rem;
 }
