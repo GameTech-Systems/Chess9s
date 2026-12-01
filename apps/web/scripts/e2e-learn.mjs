@@ -4,8 +4,8 @@
 //   opens the lessons from the home page offer, and from the Quick Start Guide in a game;
 //   plays every lesson by clicking (the marked squares are the engine's, so a click on a marked
 //     square plays it); a wrong tap gets a hint and plays nothing; the last lesson is checkmate;
-//   plays one lesson with the keyboard alone (Tab reaches only the lesson's piece and its marked
-//     squares, Enter picks and plays);
+//   plays one lesson with the keyboard alone (the board is one tab stop, the arrow keys move
+//     between squares as drawn, Enter picks and plays), and checks the arrows and axe (S108);
 //   reloads and resumes at the first lesson not done; skips a lesson and comes back to it;
 //   starts a game of Standard from the end of the lessons;
 //   and checks there is no sideways scroll and no error on the page.
@@ -16,6 +16,7 @@ import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { checkArrows, checkAxe } from './lib/a11y.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium, devices } = require('playwright');
@@ -228,19 +229,22 @@ async function lessonsRun(browser, options, size, offline) {
     `${label}: all seven lessons are marked done after a reload`,
   );
 
-  // The keyboard alone: lesson 2, the Tail, with Tab and Enter.
+  // The keyboard alone: lesson 2, the Tail, with arrows and Enter.
   await page.getByRole('button', { name: /^Lesson 2,/ }).click();
   await atLesson(page, 2, label);
+  await checkArrows(page, check, `${label} (lesson 2)`);
+  await checkAxe(page, check, `${label} (lesson 2)`);
   await page.locator('[data-hit="a5"]').focus();
   await page.keyboard.press('Enter');
   check(
     (await page.locator('svg.board [data-target="e5"]').count()) === 1,
     `${label}: Enter picks up the Tail and marks e5`,
   );
-  await page.keyboard.press('Tab');
+  // The board is drawn from Light's seat: file a is on the left, so e5 is four squares to the right.
+  for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowRight');
   check(
     (await page.evaluate(() => document.activeElement?.getAttribute('data-hit'))) === 'e5',
-    `${label}: Tab goes to the marked square`,
+    `${label}: four presses of ArrowRight go from a5 to the marked square e5`,
   );
   await page.keyboard.press('Enter');
   await page.locator('.lesson-card .status[data-solved]').waitFor({ timeout: TIMEOUT });

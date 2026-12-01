@@ -161,7 +161,7 @@ async function play(browser, options, label) {
   );
   await shot(b, `${label}-2-preview`);
   await b.getByRole('button', { name: 'Take the Dark seat' }).click();
-  await b.getByText(/Your move/).waitFor({ timeout: TIMEOUT });
+  await b.locator('p.status', { hasText: /Your move/ }).waitFor({ timeout: TIMEOUT });
   await a.getByText(/Waiting for Dark to move/).waitFor({ timeout: TIMEOUT });
   check(
     (await seconds(a, 'light')) === 180 && (await seconds(b, 'light')) === 180,
@@ -182,7 +182,7 @@ async function play(browser, options, label) {
         RELOAD_AT,
         { timeout: TIMEOUT },
       );
-      await joinerPage.getByText(/Your move/).waitFor({ timeout: TIMEOUT });
+      await joinerPage.locator('p.status', { hasText: /Your move/ }).waitFor({ timeout: TIMEOUT });
       await sameTimes(a, joinerPage, `${label}: after the joiner reloads`);
     }
     const mover = i % 2 === 0 ? joinerPage : a;

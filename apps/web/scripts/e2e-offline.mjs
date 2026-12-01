@@ -28,6 +28,7 @@ import { tmpdir } from 'node:os';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { writeServiceWorker } from '../src/offline/build-sw.mjs';
+import { announced, checkAnnounce, checkArrows, checkAxe } from './lib/a11y.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium, devices } = require('playwright');
@@ -169,6 +170,10 @@ async function hotSeat2(page, label, slug) {
   await page.goto(`${BASE}/rules/${mate.ruleset.id}`);
   await page.getByRole('button', { name: `Play ${mateName}`, exact: true }).click();
   await page.locator('svg.board').waitFor({ timeout: TIMEOUT });
+  // The 2-player board by keyboard and screen reader (S108), offline.
+  await checkArrows(page, check, `${label}: 2-player board`);
+  await checkAnnounce(page, check, `${label}: 2-player board`);
+  await checkAxe(page, check, `${label}: 2-player board`);
   for (const [i, move] of mate.moves.entries()) {
     if (i === 40) {
       await page.reload();
@@ -182,6 +187,13 @@ async function hotSeat2(page, label, slug) {
     }
     await click(page, move);
     await played(page, i + 1);
+    if (i === 0) {
+      const said = await announced(page);
+      check(
+        /^\w+ [\w ]+ [a-i][1-9] to [a-i][1-9]\. \w+ to move\.$/.test(said),
+        `${label}: the first move is announced ("${said}")`,
+      );
+    }
   }
   const status = await page.locator('p.status').innerText();
   check(
