@@ -18,9 +18,10 @@ const APP_FILES = [
 
 /**
  * The paths to precache, sorted, from the built files (paths relative to dist): the shell ("/",
- * which serves index.html), every file under assets/, and the APP_FILES that exist. Not the files
- * that are not part of the app (robots.txt, sitemap.xml, share.png, _headers, .well-known/,
- * sw.js).
+ * which serves index.html), every file under assets/, the APP_FILES that exist, and each static
+ * page the build wrote (S109): how-to-play.html is "/how-to-play", rules/standard-2p.html is
+ * "/rules/standard-2p", so offline each opens as itself. Not the files that are not part of the
+ * app (robots.txt, sitemap.xml, share.png, _headers, .well-known/, sw.js).
  */
 export function precacheList(files) {
   const names = files.map((f) => f.split(sep).join('/'));
@@ -28,7 +29,16 @@ export function precacheList(files) {
   const assets = names.filter((f) => f.startsWith('assets/'));
   if (assets.length === 0) throw new Error('precache: dist has no assets/');
   const fixed = APP_FILES.filter((f) => names.includes(f));
-  return ['/', ...[...assets, ...fixed].map((f) => `/${f}`).sort()];
+  const pages = names
+    .filter((f) => f.endsWith('.html') && f !== 'index.html')
+    .map((f) => f.slice(0, -5));
+  return ['/', ...[...assets, ...fixed, ...pages].map((f) => `/${f}`).sort()];
+}
+
+/** The file in dist that a precached path is: "/" is index.html, "/how-to-play" is how-to-play.html. */
+export function fileOfPath(path) {
+  if (path === '/') return 'index.html';
+  return /\.[A-Za-z0-9]+$/.test(path) ? path.slice(1) : `${path.slice(1)}.html`;
 }
 
 function filesUnder(dir) {
@@ -57,7 +67,7 @@ export function writeServiceWorker(dist) {
   for (const path of files) {
     hash.update(path);
     hash.update('\0');
-    hash.update(readFileSync(join(dist, path === '/' ? 'index.html' : path.slice(1))));
+    hash.update(readFileSync(join(dist, fileOfPath(path))));
     hash.update('\0');
   }
   const version = hash.digest('hex').slice(0, 16);

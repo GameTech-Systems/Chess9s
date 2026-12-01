@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { precacheList, writeServiceWorker } from './build-sw.mjs';
 
 /** A built app as `vite build` writes it, with the public files copied in. */
-function fakeDist(css = 'body{}') {
+function fakeDist(css = 'body{}', pages: Record<string, string> = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'c9-dist-'));
   const files: Record<string, string> = {
     'index.html': '<!doctype html><script src="/assets/index-abc.js"></script>',
@@ -25,6 +25,7 @@ function fakeDist(css = 'body{}') {
     'sitemap.xml': '<urlset/>',
     _headers: '/*',
     '.well-known/security.txt': 'Contact: x',
+    ...pages,
   };
   for (const [name, text] of Object.entries(files)) {
     mkdirSync(join(dir, name, '..'), { recursive: true });
@@ -104,7 +105,13 @@ function fakeWorkerScope(network: Record<string, string>) {
 
 const networkOf = (dir: string, files: string[]) =>
   Object.fromEntries(
-    files.map((f) => [f, readFileSync(join(dir, f === '/' ? 'index.html' : f.slice(1)), 'utf8')]),
+    files.map((f) => [
+      f,
+      readFileSync(
+        join(dir, f === '/' ? 'index.html' : /\.\w+$/.test(f) ? f.slice(1) : `${f.slice(1)}.html`),
+        'utf8',
+      ),
+    ]),
   );
 
 describe('precache list (D89)', () => {
@@ -140,6 +147,18 @@ describe('precache list (D89)', () => {
     expect(list).toEqual(['/', '/assets/a.js']);
   });
 
+  it('adds each static page (S109) under its address, without .html', () => {
+    const list = precacheList([
+      'index.html',
+      'assets/a.js',
+      'how-to-play.html',
+      'privacy.html',
+      'rules/standard-2p.html',
+      'robots.txt',
+    ]);
+    expect(list).toEqual(['/', '/assets/a.js', '/how-to-play', '/privacy', '/rules/standard-2p']);
+  });
+
   it('fails the build when the shell or the assets are missing', () => {
     expect(() => precacheList(['assets/a.js'])).toThrow(/index\.html/);
     expect(() => precacheList(['index.html'])).toThrow(/assets/);
@@ -162,6 +181,38 @@ describe('the built sw.js', () => {
     const c = writeServiceWorker(fakeDist('body{color:red}')).version;
     expect(a).toBe(b);
     expect(c).not.toBe(a);
+  });
+
+  it('changes its version when a static page changes (S109)', () => {
+    const page = (text: string) => ({ 'how-to-play.html': text });
+    const a = writeServiceWorker(fakeDist('body{}', page('<h1>one</h1>'))).version;
+    const b = writeServiceWorker(fakeDist('body{}', page('<h1>one</h1>'))).version;
+    const c = writeServiceWorker(fakeDist('body{}', page('<h1>two</h1>'))).version;
+    expect(a).toBe(b);
+    expect(c).not.toBe(a);
+  });
+
+  it('serves a static page offline as itself, and any other page of the app as the shell', async () => {
+    const dir = fakeDist('body{}', {
+      'how-to-play.html': '<title>How to play</title>',
+      'rules/standard-2p.html': '<title>Standard rules</title>',
+    });
+    const { files } = writeServiceWorker(dir);
+    expect(files).toContain('/how-to-play');
+    expect(files).toContain('/rules/standard-2p');
+    const sw = fakeWorkerScope(networkOf(dir, files));
+    runInNewContext(readFileSync(join(dir, 'sw.js'), 'utf8'), sw.scope);
+    await sw.fire('install');
+    sw.fetched.length = 0;
+    const nav = (path: string) => ({
+      request: { method: 'GET', url: `https://chess9s.com${path}`, mode: 'navigate' },
+    });
+    expect(await sw.fire('fetch', nav('/how-to-play'))).toBe('<title>How to play</title>');
+    expect(await sw.fire('fetch', nav('/rules/standard-2p'))).toBe('<title>Standard rules</title>');
+    expect(await sw.fire('fetch', nav('/rules/standard-3p'))).toBe(
+      readFileSync(join(dir, 'index.html'), 'utf8'),
+    );
+    expect(sw.fetched).toEqual([]);
   });
 
   it('installs the precache, serves it offline, and leaves the rooms to the network', async () => {

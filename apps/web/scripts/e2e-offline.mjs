@@ -312,12 +312,27 @@ async function offlineRun(browser, options, size) {
   await hotSeat2(page, label, slug);
   await computer(context, label, slug);
   await hotSeat3(page, label, slug);
-  for (const path of [
-    '/how-to-play',
-    '/privacy',
-    '/rules/standard-3p',
-    '/third-party-licenses.txt',
+  // The static pages the build writes (S109) open offline as themselves: the cached file of the
+  // page, with its own title, canonical address and text, and the app starts on it.
+  for (const [path, title] of [
+    ['/how-to-play', 'How to play · Chess Nines'],
+    ['/learn', 'Learn by playing · Chess Nines'],
+    ['/privacy', 'Privacy · Chess Nines'],
+    ['/rules/draft-3p', 'Good Practice (3-player) rules · Chess Nines'],
   ]) {
+    const res = await page.goto(`${BASE}${path}`);
+    check(res.ok(), `${label}: ${path} opens offline`);
+    const html = await res.text();
+    check(
+      html.includes(`<title>${title}</title>`) &&
+        html.includes(`<link rel="canonical" href="https://chess9s.com${path}" />`) &&
+        html.includes('<noscript><main><h1>Chess Nines</h1>'),
+      `${label}: ${path} is its own static page offline`,
+    );
+    await page.locator('#root h2').first().waitFor({ timeout: TIMEOUT });
+    check(true, `${label}: the app starts on ${path}`);
+  }
+  for (const path of ['/rules/standard-3p', '/third-party-licenses.txt']) {
     const res = await page.goto(`${BASE}${path}`);
     check(res.ok(), `${label}: ${path} opens offline`);
   }
