@@ -243,7 +243,7 @@ export function App({
             e.preventDefault();
             home();
           }}
-          aria-label="Chess Nines home"
+          aria-label="Chess Nines™ home"
         >
           <img className="brand-mark" src={EMBLEM_URL} alt="" width="64" height="64" />
           <h1>

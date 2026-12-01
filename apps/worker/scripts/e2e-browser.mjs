@@ -10,6 +10,7 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { announced, checkAnnounce, checkArrows, checkAxe } from '../../web/scripts/lib/a11y.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium, devices } = require('playwright');
@@ -146,7 +147,7 @@ async function play(browser, options, label) {
   await shot(b, `${label}-2-preview`);
   await noSidewaysScroll(b, `${label} joiner (preview)`);
   await b.getByRole('button', { name: 'Take the Dark seat' }).click();
-  await b.getByText(/Your move/).waitFor({ timeout: TIMEOUT });
+  await b.locator('p.status', { hasText: /Your move/ }).waitFor({ timeout: TIMEOUT });
   await a.getByText(/Waiting for Dark to move/).waitFor({ timeout: TIMEOUT });
   check(
     (await a.getByLabel('Chess Nines board, light seat', { exact: false }).count()) > 0 &&
@@ -156,6 +157,14 @@ async function play(browser, options, label) {
   await shot(a, `${label}-3-playing`);
   await noSidewaysScroll(a, `${label} creator (playing)`);
   await noSidewaysScroll(b, `${label} joiner (playing)`);
+
+  // Keyboard and screen reader (S108): the arrows follow each player's own view of the board
+  // (Light upright, Dark turned), the live region speaks on the player's turn, and axe.
+  await checkArrows(a, check, `${label} creator (Light's board)`);
+  await checkArrows(b, check, `${label} joiner (Dark's board)`);
+  await checkAnnounce(b, check, `${label} joiner`);
+  await checkAxe(a, check, `${label} creator (playing)`);
+  await checkAxe(b, check, `${label} joiner (playing)`);
 
   // Dark moves first on this board.
   let joinerPage = b;
@@ -171,7 +180,7 @@ async function play(browser, options, label) {
         (await movesShown(joinerPage)) === 40 && (await movesShown(a)) === 40,
         `${label}: the joiner reloads after 40 moves and resumes on the same position`,
       );
-      await joinerPage.getByText(/Your move/).waitFor({ timeout: TIMEOUT });
+      await joinerPage.locator('p.status', { hasText: /Your move/ }).waitFor({ timeout: TIMEOUT });
       check(
         (await joinerPage.getByText('Reconnecting…').count()) === 0,
         `${label}: the reloaded tab is connected again`,
@@ -184,6 +193,14 @@ async function play(browser, options, label) {
         (n) => document.querySelectorAll('ol.moves span').length === n,
         i + 1,
         { timeout: TIMEOUT },
+      );
+    }
+    if (i === 0) {
+      // The opponent's move is announced to the player it is now to move for.
+      const said = await announced(a);
+      check(
+        /^Dark [\w ]+ [a-i][1-9] to [a-i][1-9]\. Light to move\. Your move\.$/.test(said),
+        `${label}: the opponent's move is announced to the creator ("${said}")`,
       );
     }
   }

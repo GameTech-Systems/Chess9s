@@ -171,7 +171,7 @@ describe('Rule picker', () => {
     for (const path of ['/', '/privacy', '/rules/standard-2p']) {
       const html = renderToStaticMarkup(<App path={path} />);
       expect(html, path).toMatch(
-        /<a href="\/" class="brand" aria-label="Chess Nines home"><img class="brand-mark" src="[^"]*emblem[^"]*\.svg"/,
+        /<a href="\/" class="brand" aria-label="Chess Nines™ home"><img class="brand-mark" src="[^"]*emblem[^"]*\.svg"/,
       );
     }
   });

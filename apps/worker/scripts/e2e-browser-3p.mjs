@@ -15,6 +15,7 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { announced, checkArrows, checkAxe } from '../../web/scripts/lib/a11y.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium, devices } = require('playwright');
@@ -176,7 +177,7 @@ async function threePeople(browser, options, label) {
   await joinRoom(c, link, 'Dragon', label);
   for (const page of pages)
     await page.locator('ul[aria-label="Seats"]').waitFor({ timeout: TIMEOUT });
-  await a.getByText(/Your move/).waitFor({ timeout: TIMEOUT });
+  await a.locator('p.status', { hasText: /Your move/ }).waitFor({ timeout: TIMEOUT });
   check(
     (await b.getByText('Waiting for Dark to move').count()) > 0,
     `${label}: the joiners wait for Dark; the creator has the move`,
@@ -191,7 +192,10 @@ async function threePeople(browser, options, label) {
       `${label}: the ${seat} board is turned to its player`,
     );
     await noSidewaysScroll(page, `${label} ${seat} (playing)`);
+    // Each seat's board is turned its own way (S108): the arrows follow what is drawn.
+    await checkArrows(page, check, `${label} ${seat}'s board`);
   }
+  await checkAxe(c, check, `${label} Dragon (playing)`);
   await shot(c, `${label}-3-playing`);
 
   // A fourth visitor finds the room full.
@@ -291,7 +295,7 @@ async function withComputer(browser, options, label) {
       `${label}: the ${name}'s screen marks the Dragon as the computer`,
     );
   }
-  await a.getByText(/Your move/).waitFor({ timeout: TIMEOUT });
+  await a.locator('p.status', { hasText: /Your move/ }).waitFor({ timeout: TIMEOUT });
   await shot(a, `${label}-1-computer-dragon`);
 
   await click(a, game.moves[0]);
@@ -307,7 +311,7 @@ async function withComputer(browser, options, label) {
   // The creator's tab is reloaded: it takes its seat back, and plays the computer's seat again.
   await a.reload();
   await a.locator('ul[aria-label="Seats"]').waitFor({ timeout: TIMEOUT });
-  await b.getByText(/Your move/).waitFor({ timeout: TIMEOUT });
+  await b.locator('p.status', { hasText: /Your move/ }).waitFor({ timeout: TIMEOUT });
   check(
     (await movesShown(a)) === 1 &&
       (await a.locator('[data-seat="dragon"] .seat-bot').count()) === 1,
@@ -324,10 +328,15 @@ async function withComputer(browser, options, label) {
       },
     );
   }
-  await a.getByText(/Your move/).waitFor({ timeout: TIMEOUT });
+  await a.locator('p.status', { hasText: /Your move/ }).waitFor({ timeout: TIMEOUT });
   check(
     (await turnOf(b)) === 'dark',
     `${label}: the computer Dragon played the third move and the turn is Dark's`,
+  );
+  const said = await announced(a);
+  check(
+    /^Dragon [\w ]+ [a-i][1-9] to [a-i][1-9]\..* Dark to move\. Your move\.$/.test(said),
+    `${label}: the computer Dragon's move is announced ("${said}")`,
   );
   await shot(b, `${label}-2-computer-moved`);
   await noSidewaysScroll(a, `${label} creator (computer moved)`);

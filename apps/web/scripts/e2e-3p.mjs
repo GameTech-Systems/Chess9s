@@ -25,6 +25,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { announced, checkAnnounce, checkArrows, checkAxe } from './lib/a11y.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium, devices } = require('playwright');
@@ -232,6 +233,11 @@ async function play(browser, options, size, spec) {
   );
   await shot(page, `${slug}-1-start`);
   await noSidewaysScroll(page, `${label} (start)`);
+  // The 3-player board by keyboard and screen reader (S108): one tab stop, arrows as drawn from
+  // each seat the board turns to, the live region, and axe.
+  await checkArrows(page, check, `${label} · first seat's board`);
+  await checkAnnounce(page, check, `${label} · first seat`);
+  await checkAxe(page, check, `${label} · start`);
 
   let turnsSeen = 0;
   let sawDuel = false;
@@ -253,6 +259,15 @@ async function play(browser, options, size, spec) {
       i + 1,
       { timeout: TIMEOUT },
     );
+    if (i === 0) {
+      const said = await announced(page);
+      check(
+        /^\w+ [\w ]+ [a-i][1-9] to [a-i][1-9]\..* to move\.$/.test(said),
+        `${label}: the first move is announced with whose turn is next ("${said}")`,
+      );
+    }
+    if (i === 1 || i === 2)
+      await checkArrows(page, check, `${label} · board turned to ${SEATS[i + 1] ?? 'next'} seat`);
     if (spec.notices) {
       for (const text of await page.locator('.notice').allInnerTexts()) seen.add(text);
     }
@@ -482,7 +497,7 @@ async function playResignation(browser, options, size) {
   await page.locator('[data-seat="light"][data-state="out"]').waitFor({ timeout: TIMEOUT });
   check(
     (await page.locator('[data-seat="light"] .seat-note').innerText()).includes('out · resigned') &&
-      (await page.getByText('Light resigned.').count()) === 1 &&
+      (await page.locator('.notice', { hasText: 'Light resigned.' }).count()) === 1 &&
       (await page.locator('.phase').innerText()).startsWith('The duel: Dark against the Dragon.') &&
       (await resign.getByRole('button').count()) === 2,
     `${label}: Light is out, the notice and the duel are shown, two Resign buttons are left`,
