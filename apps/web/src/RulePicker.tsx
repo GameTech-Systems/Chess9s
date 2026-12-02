@@ -17,13 +17,14 @@ import { CoastPieces } from './CoastPieces';
  * the rules page still shows in full). Display only: the rules are in rules/rulesets/.
  */
 export const PRESET_SUMMARIES: Record<string, string> = {
-  'standard-2p': 'The full Chess Nines rules. The King moves one square, as in regular chess.',
+  'standard-2p':
+    'The full Chess Nines rules. The Dragon Tail is neutral, and both sides have 2 additional pieces: a Dragon Head and a Sun or Moon Pawn.',
   'easy-2p':
     'The closest to regular chess, for learning the board: the King may castle, the Queen may cross the void, and pawns have no safe zones.',
   'draft-2p':
     'The Standard rules, but the King moves up to 2 squares, which makes checkmate harder to force.',
   'heavy-h3-3p':
-    'Light, dark and the Dragon, who plays the five Coast pieces. The Dragon Heads move up to 3 squares; the King moves one square.',
+    'Light vs. Dark, where a Dragon, who plays the five Coast pieces, is against them both.',
   'standard-3p':
     'The first 3-player rules: the full Dragon rules, with a King that moves one square.',
   'easy-3p': 'A shorter Dragon game for learning: the first checkmate wins.',
@@ -142,6 +143,7 @@ export function RulePicker({
 }) {
   const [players, setPlayers] = useState<2 | 3>(initialPlayers);
   const [deleting, setDeleting] = useState<string | null>(null);
+  const [showOwn, setShowOwn] = useState(false);
   const choose = (n: 2 | 3) => {
     setPlayers(n);
     onPlayers?.(n);
@@ -180,14 +182,14 @@ export function RulePicker({
           {statusLabel(r.status, r.custom)}
         </span>
       </div>
-      <p className="facts small status-meaning" data-status-meaning="">
-        {statusMeaning(r.status, r.custom)}
-      </p>
       {summary ? (
         <p className="facts">{summary}</p>
       ) : (
         r.description && <p className="facts small">{r.description}</p>
       )}
+      <p className="facts small status-meaning" data-status-meaning="">
+        {statusMeaning(r.status, r.custom)}
+      </p>
       <div className="ruleset-actions">
         {r.playable ? (
           <button type="button" className="again play" onClick={() => onPick(r)}>
@@ -284,7 +286,14 @@ export function RulePicker({
         </ul>
 
         <div className="build-row">
-          <button type="button" className="again build" onClick={() => onBuild?.(players)}>
+          <button
+            type="button"
+            className="again build"
+            onClick={() => {
+              setShowOwn(true);
+              onBuild?.(players);
+            }}
+          >
             Build a custom ruleset
           </button>
           <p className="facts small">
@@ -293,11 +302,15 @@ export function RulePicker({
           </p>
         </div>
 
-        <h3 id="custom-title">Your {players}-player rulesets</h3>
-        {own.length > 0 ? (
-          <ul aria-labelledby="custom-title">{own.map((r) => card(r))}</ul>
-        ) : (
-          <p className="facts">None yet. Start from a preset and change what you like.</p>
+        {(showOwn || own.length > 0) && (
+          <>
+            <h3 id="custom-title">Your {players}-player rulesets</h3>
+            {own.length > 0 ? (
+              <ul aria-labelledby="custom-title">{own.map((r) => card(r))}</ul>
+            ) : (
+              <p className="facts">None yet. Start from a preset and change what you like.</p>
+            )}
+          </>
         )}
 
         {variants.length > 0 && (

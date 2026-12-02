@@ -257,10 +257,11 @@ describe('sharing a ruleset', () => {
 describe('the picker with the player’s own rulesets', () => {
   const info = customInfo({ id: 'custom-1', name: 'Wide', overrides: { 'king.range': 3 } });
 
-  it('offers to build one, and says when there are none', () => {
+  it('offers to build one, and keeps the empty list hidden until the button is clicked', () => {
     const html = renderToStaticMarkup(<RulePicker onPick={() => {}} />);
     expect(html).toContain('Build a custom ruleset');
-    expect(html).toContain('None yet');
+    expect(html).not.toContain('None yet');
+    expect(html).not.toContain('-player rulesets');
   });
 
   it('lists a saved ruleset as proposed, with Play, Rules, Edit and Delete', () => {
