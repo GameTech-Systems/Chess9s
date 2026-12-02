@@ -50,7 +50,7 @@ Each gate is a set of checks. The next gate opens when they all pass.
 - Before testers: `www` and `http://` redirect to `https://chess9s.com/` and Cloudflare Web Analytics is off (S103, audit of 23 Nov 2026). Done, checked 30 Nov 2026. Then S104 to S107 ship (D105).
 - Eight to fifteen outside testers play on the final build, chosen to cover: at least two 3-player groups (one in a room, one hot-seat), at least four on phones (Android and iPhone, one installing the app and playing offline), one who plays by keyboard or with a screen reader, and two who have never played a chess variant.
 - Feedback goes to the pinned Discussion. Testers without a GitHub account send it to the owner directly, and the owner files it (or use the D92 address if one is chosen).
-- Testers follow `docs/launch/tester-tasks.md` (five tasks and the device checks).
+- Testers follow `docs/launch/tester-tasks.md` (five tasks and the device checks). The link to send is the playtester guide, https://chessnines.com/testers/ (unlisted; it repeats the briefing and the five tasks, so change both together).
 - Pass: no tester hits a blocker; every reported bug has an issue; fixes ship as one Claude session (S99).
 
 ### Gate 3: Public launch (owner, S100)
