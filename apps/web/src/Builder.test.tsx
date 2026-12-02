@@ -184,8 +184,8 @@ describe('Change ruleset page', () => {
       draftOf('standard-2p', { type: 'set', id: 'castling.enabled', value: true }),
     );
     expect(html).toContain('Not fairness-checked together');
-    expect(html).toContain('data-flag="castling.enabled+king.range"');
-    expect(html).toContain('check-detection, movement');
+    expect(html).not.toContain('data-flag');
+    expect(html).not.toContain('check-detection');
   });
 
   it('says what the build cannot play yet', () => {

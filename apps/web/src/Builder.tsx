@@ -366,16 +366,9 @@ export function Builder({
         {flags.length > 0 && (
           <div className="flags" role="note">
             <p>
-              <strong>Not fairness-checked together.</strong> These settings change the same
-              systems, so their combination may favor one side:
+              <strong>Not fairness-checked together.</strong> Some of these settings change the same
+              systems, so this combination may favor one side.
             </p>
-            <ul>
-              {flags.map((f) => (
-                <li key={`${f.a}+${f.b}`} data-flag={`${f.a}+${f.b}`}>
-                  {f.aLabel} and {f.bLabel} <span className="meta">({f.shared.join(', ')})</span>
-                </li>
-              ))}
-            </ul>
           </div>
         )}
         {held.length > 0 && (
