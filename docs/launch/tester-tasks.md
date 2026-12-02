@@ -2,6 +2,13 @@
 
 Give each tester the link and these tasks, and watch or ask them to note what happens. Watching beats asking whether they liked it: note where they stop, hesitate or ask for help. Quotas are in `docs/LAUNCH.md`, Gate 2.
 
+## Tell each tester first
+
+- Start with 2-player Standard (against the computer or a friend), then try a 3-player game.
+- Nothing is Official yet: computer self-play found the sides even, and human playtests are what this round is for.
+- Report any rule that felt unclear, and any move the board allowed or refused that surprised you. Say what you expected instead.
+- There are no accounts, ratings or tournaments, so don't expect them.
+
 ## Five tasks
 
 1. **Start a game without help.** From chess9s.com, start any game. Note the time to their first move and anything they had to ask.
