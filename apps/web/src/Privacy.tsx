@@ -1,7 +1,7 @@
 import { CONTACT_ADDRESS, DISCUSSIONS_URL } from './links';
 
 /** When this page last changed. Update it with any change to what the app does with data. */
-export const PRIVACY_UPDATED = '21 November 2026';
+export const PRIVACY_UPDATED = '23 December 2026';
 
 /** What Chess Nines does and does not do with a visitor's data. Keep in step with the app. */
 export function Privacy() {
@@ -42,8 +42,11 @@ export function Privacy() {
         </li>
         <li>
           A guest game lives only in your own browser, in local storage under the key{' '}
-          <code>chess9s.guest</code>. It never leaves your device. Clearing your site data deletes
-          it.
+          <code>chess9s.guest</code>. The last game on each other ruleset is kept beside it, under{' '}
+          <code>chess9s.guest.</code> and the ruleset&apos;s id. The lessons and puzzles you have
+          finished (<code>chess9s.learn</code>, <code>chess9s.puzzles</code>) and whether you chose
+          letters on the pieces (<code>chess9s.pieces</code>) are kept the same way. None of it ever
+          leaves your device. Clearing your site data deletes it.
         </li>
         <li>
           A ruleset you build with Change ruleset is kept the same way, under the key{' '}

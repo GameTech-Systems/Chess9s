@@ -95,7 +95,7 @@ describe('privacy page', () => {
     const html = renderToStaticMarkup(<Privacy />);
     expect(html).toContain('Cache Storage');
     expect(html).toContain('run offline');
-    expect(PRIVACY_UPDATED).toBe('21 November 2026');
+    expect(PRIVACY_UPDATED).toBe('23 December 2026');
   });
 
   it('names the public contact address (I34, owner, 21 Nov 2026)', () => {

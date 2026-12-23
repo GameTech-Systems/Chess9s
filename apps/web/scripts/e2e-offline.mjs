@@ -245,7 +245,6 @@ async function hotSeat3(page, label, slug) {
     await played(page, i + 1);
   }
   await page.reload();
-  await preset(page, 3, 'Standard');
   await played(page, 3);
   check((await moveCount(page)) === 3, `${label}: an offline reload keeps the 3-player game`);
   await resignTwice(page);
@@ -325,6 +324,7 @@ async function offlineRun(browser, options, size) {
   for (const [path, title] of [
     ['/how-to-play', 'How to play · Chess Nines'],
     ['/learn', 'Learn by playing · Chess Nines'],
+    ['/puzzles', 'Checkmate puzzles · Chess Nines'],
     ['/privacy', 'Privacy · Chess Nines'],
     ['/rules/draft-3p', 'Good Practice (3-player) rules · Chess Nines'],
   ]) {

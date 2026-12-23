@@ -10,7 +10,7 @@
 //   Light-Handed Dragon (light-3p, S74): the four captured with both Kings in (the Dragon out, the
 //   Tail to stone where it stands); then a game to the Dragon's loss in the duel (the four).
 // Then a hot-seat game against a computer Dragon (S58): two people click their moves and the
-// greedy Dragon answers each round (Medium; 3-player seats offer Simple, Medium and Hard, D107);
+// greedy Dragon answers each round (Easy; 3-player seats offer Random, Easy and Hard, D107);
 // then it is switched to Hard and answers a round looking ahead; undo takes its reply back too. Desktop and Pixel 7 width.
 // Then a game in which Light resigns (S67): a cancelled and a confirmed Resign, a reload, and Dark
 // and the Dragon play on to the Dragon's checkmate; the saved record opens again with the
@@ -383,21 +383,23 @@ async function playComputerDragon(browser, options, size) {
   const pressed = (name) =>
     level.getByRole('button', { name, exact: true }).getAttribute('aria-pressed');
   check(
-    (await pressed('Medium')) === 'true' &&
-      (await pressed('Simple')) === 'false' &&
+    (await pressed('Easy')) === 'true' &&
+      (await pressed('Random')) === 'false' &&
       (await pressed('Hard')) === 'false' &&
       (await level.getByRole('button').count()) === 3,
-    `${label}: the computer Dragon starts on Medium, Simple and Hard on offer, no other level`,
+    `${label}: the computer Dragon starts on Easy, Random and Hard on offer, no other level`,
   );
   await shot(page, `${size.replace(/\W+/g, '')}-computer-dragon-1-start`);
 
-  // Three rounds at Medium, then one at Hard, or until the game ends: the people click, the
+  // Three rounds at Easy, then one at Hard, or until the game ends: the people click, the
   // Dragon answers by itself.
   let played = 0;
   let dragonMoves = 0;
   let searchMoves = 0;
   while (played < 12 && (await page.getByRole('region', { name: 'Result' }).count()) === 0) {
     if (played === 9) {
+      // Once the game is on, who plays is under More.
+      await page.getByText('More', { exact: true }).click();
       await level.getByRole('button', { name: 'Hard', exact: true }).click();
       check((await pressed('Hard')) === 'true', `${label}: the Dragon is switched to Hard`);
     }
@@ -531,9 +533,7 @@ async function playResignation(browser, options, size) {
     await played(after + i + 1);
     if (i === 1) {
       // The game is kept in the browser with the resignation in it.
-      // The app opens on the picker; playing the same ruleset again resumes the saved game.
       await page.reload();
-      await openRuleset(page, 'draft-3p', 'Good Practice (3-player)');
       await page.locator('ul[aria-label="Seats"]').waitFor({ timeout: TIMEOUT });
       check(
         (await page.locator('[data-seat="light"] .seat-note').innerText()).includes('resigned') &&

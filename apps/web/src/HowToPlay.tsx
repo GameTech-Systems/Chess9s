@@ -142,12 +142,16 @@ export function HowToPlay({
       <ul>
         <li>
           Pawns move, capture, take en passant and promote as in chess: light promotes on rank 9 and
-          dark on rank 1, to a Queen, Rook, Bishop or Knight. No pawn may enter E5 or the Coast.
+          dark on rank 1, to a Queen, Rook, Bishop or Knight. No pawn may enter E5 or the Coast. So
+          the E-file pawns are blocked at E5: to get past it, a pawn has to capture onto the D or F
+          file. The E and I pawns have no ring and no safe square.
         </li>
         <li>
-          Each pawn has a colored ring: the color of the file it started on. Once a pawn has crossed
-          the void, it can&rsquo;t be captured while it stands on the colored square of its own file
-          on the other side. It can still move and capture from there.
+          Six of a side&rsquo;s eight pawns have a colored ring: the color of the file they started
+          on. Once such a pawn has crossed the void, it can&rsquo;t be captured while it stands on
+          the colored square in its own file, across the void. It can still move and capture from
+          there. Pick a pawn up and its safe square is outlined; a small shield marks a pawn that is
+          safe.
         </li>
       </ul>
 

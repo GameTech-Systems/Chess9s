@@ -119,10 +119,11 @@ export const LESSONS: Lesson[] = [
   {
     id: 'safe-square',
     title: 'The safe square',
-    text: "A pawn's ring shows the color of the file it started on. After it crosses the void, the same-colored square on the far side keeps it from being captured.",
-    task: 'Move the yellow pawn from d5 to the yellow square d6, even though the dark Bishop attacks it.',
+    text: "A pawn's ring shows the color of the file it started on. Its safe square is the colored square in its own file, across the void: there it cannot be captured.",
+    task: 'Move the yellow pawn from d5 to its safe square d6, even though the dark Bishop attacks it.',
     hint: 'Only one move is marked for this pawn: d6.',
-    after: 'The Bishop attacks d6, but it cannot take a pawn on its own safe square.',
+    after:
+      'The Bishop attacks d6, but it cannot take a pawn on its own safe square. The shield shows that.',
     base: 'bare',
     pieces: {
       f1: light('king'),

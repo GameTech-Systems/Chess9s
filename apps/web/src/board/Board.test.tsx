@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { Board } from './Board';
 import { boardData, pieceLetters } from './data';
 import { markInk } from './view';
+import { PieceStyleContext } from '../pieceStyle';
 
 const render = (props: Partial<Parameters<typeof Board>[0]> = {}) =>
   renderToStaticMarkup(<Board board={boardData} pieceLetters={pieceLetters} {...props} />);
@@ -17,9 +18,8 @@ describe('Board', () => {
       ).exec(html);
     expect(ring('b2')?.slice(1)).toEqual(['Red', '#ff000e']);
     expect(ring('b8')?.slice(1)).toEqual(['Pink', '#f440ad']);
-    expect(ring('e2')?.slice(1)).toEqual(['Green', '#359b35']);
     expect(html).toMatch(/aria-label="b2, red pawn, light"|<title>b2 · red pawn<\/title>/);
-    expect(count(html, /data-pawn-ring="/g)).toBe(14);
+    expect(count(html, /data-pawn-ring="/g)).toBe(12);
   });
 
   it('keeps the ring of the file a pawn started on after it changes file', () => {
@@ -33,8 +33,9 @@ describe('Board', () => {
     expect(html).toMatch(/data-at="d3"[^>]*>[\s\S]*?data-pawn-ring="Orange"/);
   });
 
-  it('draws no ring on the I-file pawns or on other pieces', () => {
+  it('draws no ring on the E- and I-file pawns or on other pieces', () => {
     const html = render();
+    expect(html).not.toMatch(/data-at="e2"[^>]*>(?:(?!<\/g>)[\s\S])*data-pawn-ring/);
     expect(html).not.toMatch(/data-at="i2"[^>]*>(?:(?!<\/g>)[\s\S])*data-pawn-ring/);
     expect(html).not.toMatch(/data-piece="queen"[^>]*>(?:(?!<\/g>)[\s\S])*data-pawn-ring/);
   });
@@ -53,8 +54,43 @@ describe('Board', () => {
     expect(count(render({ players: 3 }), /data-piece="/g)).toBe(expected);
   });
 
-  it('puts each piece on its square with its letter from the piece data', () => {
-    const html = render();
+  it('draws every piece as a picture, and none as a letter', () => {
+    for (const players of [2, 3] as const) {
+      const html = render({ players });
+      const pieces = count(html, /data-piece="/g);
+      expect(count(html, /data-picture="/g)).toBe(pieces);
+      expect(html).toMatch(/data-picture="sun">[\s\S]*?<image href="[^"]*sun-1x[^"]*"/);
+    }
+  });
+
+  it('marks the safe square of a picked-up pawn, and a pawn that cannot be captured, with a shield', () => {
+    const html = render({
+      onSquareClick: () => {},
+      highlights: { targets: [], check: [], movable: [], safe: ['d6'], sheltered: ['b2'] },
+    });
+    expect(html).toMatch(/data-safe="d6">[\s\S]*?data-shield/);
+    expect(html).toMatch(/data-hit="d6"[^>]*aria-label="d6, safe square"/);
+    expect(html).toMatch(/aria-label="b2, red pawn, light, cannot be captured"/);
+    expect(count(html, /data-shield/g)).toBe(2);
+    expect(render()).not.toContain('data-shield');
+  });
+
+  it('lights the nine Coast squares when the Coast has just opened', () => {
+    const html = render({
+      highlights: { targets: [], check: [], movable: [], coastOpened: true },
+    });
+    const lit = /data-coast-opened=""[^>]*>([\s\S]*?)<\/g>/.exec(html)![1]!;
+    expect(count(lit, /<rect/g)).toBe(9);
+    expect(render()).not.toContain('data-coast-opened');
+  });
+
+  it('puts each piece on its square with its letter from the piece data, when letters are chosen', () => {
+    const html = renderToStaticMarkup(
+      <PieceStyleContext value={{ style: 'letters', setStyle: () => {} }}>
+        <Board board={boardData} pieceLetters={pieceLetters} />
+      </PieceStyleContext>,
+    );
+    expect(html).not.toContain('data-picture');
     expect(html).toMatch(/data-piece="king" data-at="f1"[^>]*>[\s\S]*?>K</);
     expect(html).toMatch(/data-piece="light-dragon-head" data-at="a1"[^>]*>[\s\S]*?>LH</);
   });
@@ -311,9 +347,9 @@ describe('Board', () => {
           movable: ['b2', 'e2'],
         },
       });
-      expect(html).toMatch(/data-hit="e2"[^>]*aria-label="e2, green pawn, light, selected"/);
+      expect(html).toMatch(/data-hit="e2"[^>]*aria-label="e2, pawn, light, selected"/);
       expect(html).toMatch(/data-hit="e3"[^>]*aria-label="e3, move here"/);
-      expect(html).toMatch(/data-hit="e8"[^>]*aria-label="e8, green pawn, dark, capture here"/);
+      expect(html).toMatch(/data-hit="e8"[^>]*aria-label="e8, pawn, dark, capture here"/);
       expect(html).toMatch(/data-hit="b2"[^>]*aria-label="b2, red pawn, light, can move"/);
       expect(html).toMatch(/data-hit="b3"[^>]*aria-label="b3"/);
     });

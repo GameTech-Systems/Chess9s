@@ -15,4 +15,4 @@ Unreleased art and lore never belong in this public repository. Art enters it on
 
 - `apps/web/public/share.png`: the link-preview card (1200×630), made from the board, the emblem and the Coast pieces above by the app's own "Save board image" code. Players can save the same kind of card of a game in play.
 
-The game board itself still draws the pieces as plain lettered discs.
+The game board shows the five Coast pieces from `brand/pieces/` on their tokens, cropped to the orb, the head and wing, or the tail. The six chess pieces on the board are plain silhouettes drawn in code (`apps/web/src/board/pieceArt.tsx`), not files of this directory. A player can switch to lettered discs.

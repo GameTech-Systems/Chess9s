@@ -109,13 +109,13 @@ describe('the computer levels', () => {
     expect(LEVELS).toEqual(['Random', 'Easy', 'Medium', 'Hard']);
   });
 
-  it('offer three levels in 3-player games, labelled Simple, Medium and Hard (D107)', () => {
+  it('offer three levels in 3-player games, under the names the 2-player levels have', () => {
     // The stored ids stay Random, Easy (the greedy player) and Hard; Medium (depth 2) is not offered.
     expect(LEVELS_3P).toEqual(['Random', 'Easy', 'Hard']);
-    expect(LEVEL_LABEL_3P).toEqual({ Random: 'Simple', Easy: 'Medium', Hard: 'Hard' });
+    expect(LEVEL_LABEL_3P).toEqual({ Random: 'Random', Easy: 'Easy', Hard: 'Hard' });
   });
 
-  it('start on the greedy Medium for the Dragon (D59) and on Hard for the Kinged seats (provisional)', () => {
+  it('start on the greedy Easy for the Dragon (D59) and on Hard for the Kinged seats (provisional)', () => {
     const { game } = fresh();
     expect(levelOf(game, {}, 'dragon')).toBe('Easy');
     expect(levelOf(game, {}, 'dark')).toBe('Hard');

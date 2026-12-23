@@ -8,6 +8,9 @@ import { noticeLines } from './threeText';
 const title = (id: string) => id.charAt(0).toUpperCase() + id.slice(1);
 /** "dragon-head" as "Dragon Head". */
 const name = (piece: string) => piece.split('-').map(title).join(' ');
+/** "Light Dragon Head", said once: a piece named after its side does not repeat it. */
+const named = (side: string, piece: string) =>
+  name(piece.startsWith(`${side}-`) ? piece : `${side}-${piece}`);
 /** "dragon-head" as "dragon head", inside a sentence. */
 const plain = (piece: string) => piece.replace(/-/g, ' ');
 
@@ -17,7 +20,7 @@ export function pickedUpText(
   at: string,
   reach: number | null,
 ): string {
-  const head = `${title(piece.side)} ${name(piece.piece)} on ${at} picked up.`;
+  const head = `${named(piece.side, piece.piece)} on ${at} picked up.`;
   if (reach === null) return head;
   return `${head} It can reach ${reach} ${reach === 1 ? 'square' : 'squares'}.`;
 }
@@ -27,7 +30,7 @@ export function moveText(
   m: Pick<PlayedMove, 'side' | 'piece' | 'from' | 'to' | 'capture' | 'promotion' | 'castle'>,
 ): string {
   return [
-    `${title(m.side)} ${name(m.piece)} ${m.from} to ${m.to}`,
+    `${named(m.side, m.piece)} ${m.from} to ${m.to}`,
     m.capture !== undefined && `capturing ${plain(m.capture)}`,
     m.promotion !== undefined && `promoting to ${plain(m.promotion)}`,
     m.castle !== undefined && 'castling',

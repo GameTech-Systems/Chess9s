@@ -1,12 +1,22 @@
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import { Game } from './Game';
 import { RulePicker } from './RulePicker';
-import { Builder, CreateRoom, HowToPlay, Learn, OnlineRoom, Privacy, RulesPage } from './pages';
+import {
+  Builder,
+  CreateRoom,
+  HowToPlay,
+  Learn,
+  OnlineRoom,
+  Privacy,
+  Puzzles,
+  RulesPage,
+} from './pages';
 import {
   DISCUSSIONS_URL,
   FEEDBACK_URL,
   LEARN_PATH,
   LICENSES_PATH,
+  PUZZLES_PATH,
   RIGHTS_HOLDER,
   STORY_SITE_URL,
 } from './links';
@@ -17,12 +27,14 @@ import {
   DEFAULT_3P_RULESET_ID,
   DEFAULT_RULESET_ID,
   findRuleset,
+  listRulesets,
   type CustomRuleset,
   type RulesetInfo,
 } from './game/rules';
 import { EMBLEM_URL } from './brand';
 import { BOARD_ID } from './board/Board';
-import { savedRulesetId, type Store } from './game/guest';
+import { clearGuest, savedRulesetId, unfinishedGames, type Mode, type Store } from './game/guest';
+import { loadPieceStyle, PieceStyleContext, savePieceStyle, type PieceStyle } from './pieceStyle';
 import { fromGame } from './game/session';
 import { roomPath } from './game/share';
 import type { Opened } from './game/record';
@@ -32,7 +44,7 @@ import { appUpdates, type AppUpdates } from './offline/updates';
 export const PRIVACY_PATH = '/privacy';
 export const BUILD_PATH = '/build';
 export const HOW_PATH = '/how-to-play';
-export { LEARN_PATH };
+export { LEARN_PATH, PUZZLES_PATH };
 
 function browserStore(): Store | null {
   try {
@@ -49,6 +61,14 @@ const COPYRIGHT_YEAR = 2026;
 export const rulesIdOf = (pathname: string): string | undefined =>
   /^\/rules\/([a-z0-9]+(?:-[a-z0-9]+)*)\/?$/.exec(pathname)?.[1];
 
+/** The address of a game on this screen (hot-seat or against the computer), and of its online setup. */
+export const playPath = (id: string): string => `/play/${id}`;
+export const onlinePath = (id: string): string => `/play/${id}/online`;
+
+/** The ruleset id of a game's address such as /play/standard-2p, else undefined. */
+export const playIdOf = (pathname: string): string | undefined =>
+  /^\/play\/([a-z0-9]+(?:-[a-z0-9]+)*)(?:\/online)?\/?$/.exec(pathname)?.[1];
+
 /** The room code (upper case) of a room page path such as /room/K7RX2M, else undefined. */
 export const roomCodeOf = (pathname: string): string | undefined =>
   /^\/room\/([A-Za-z0-9]+)\/?$/.exec(pathname)?.[1]?.toUpperCase();
@@ -59,7 +79,18 @@ export const roomCodeOf = (pathname: string): string | undefined =>
  */
 export const pageOf = (
   pathname: string,
-): 'privacy' | 'how' | 'learn' | 'rules' | 'build' | 'room' | 'game' | 'notfound' => {
+):
+  | 'privacy'
+  | 'how'
+  | 'learn'
+  | 'puzzles'
+  | 'rules'
+  | 'build'
+  | 'room'
+  | 'play'
+  | 'online'
+  | 'game'
+  | 'notfound' => {
   const bare = pathname.replace(/\/+$/, '');
   return bare === PRIVACY_PATH
     ? 'privacy'
@@ -67,26 +98,32 @@ export const pageOf = (
       ? 'how'
       : bare === LEARN_PATH
         ? 'learn'
-        : bare === BUILD_PATH
-          ? 'build'
-          : rulesIdOf(pathname) !== undefined
-            ? 'rules'
-            : roomCodeOf(pathname) !== undefined
-              ? 'room'
-              : bare === ''
-                ? 'game'
-                : 'notfound';
+        : bare === PUZZLES_PATH
+          ? 'puzzles'
+          : bare === BUILD_PATH
+            ? 'build'
+            : rulesIdOf(pathname) !== undefined
+              ? 'rules'
+              : roomCodeOf(pathname) !== undefined
+                ? 'room'
+                : playIdOf(pathname) !== undefined
+                  ? bare.endsWith('/online')
+                    ? 'online'
+                    : 'play'
+                  : bare === ''
+                    ? 'game'
+                    : 'notfound';
 };
 
 /**
- * The canonical address of a page (index.html names the home page's). Rooms, the ruleset builder
- * and unknown paths are the home page: they are not for search results.
+ * The canonical address of a page (index.html names the home page's). Games, rooms, the ruleset
+ * builder and unknown paths are the home page: they are not for search results.
  */
 export const canonicalOf = (pathname: string): string => {
   const bare = pathname.replace(/\/+$/, '');
   const page = pageOf(pathname);
   const path =
-    page === 'privacy' || page === 'how' || page === 'learn'
+    page === 'privacy' || page === 'how' || page === 'learn' || page === 'puzzles'
       ? bare
       : page === 'rules'
         ? `/rules/${rulesIdOf(pathname)}`
@@ -104,15 +141,21 @@ export const titleOf = (page: ReturnType<typeof pageOf>, rulesName?: string): st
         ? 'Learn by playing'
         : page === 'privacy'
           ? 'Privacy'
-          : page === 'build'
-            ? 'Change ruleset'
-            : page === 'rules'
-              ? `${rulesName ?? 'Rules'} rules`
-              : page === 'room'
-                ? 'Online room'
-                : page === 'notfound'
-                  ? 'Page not found'
-                  : undefined;
+          : page === 'puzzles'
+            ? 'Checkmate puzzles'
+            : page === 'build'
+              ? 'Change ruleset'
+              : page === 'rules'
+                ? `${rulesName ?? 'Rules'} rules`
+                : page === 'room'
+                  ? 'Online room'
+                  : page === 'play'
+                    ? (rulesName ?? 'Game')
+                    : page === 'online'
+                      ? 'Play online'
+                      : page === 'notfound'
+                        ? 'Page not found'
+                        : undefined;
   return part ? `${part} · Chess Nines` : SITE_TITLE;
 };
 
@@ -160,11 +203,26 @@ export function App({
   const [here, setHere] = useState(
     path ?? (typeof window === 'undefined' ? '/' : window.location.pathname),
   );
-  const [picked, setPicked] = useState<RulesetInfo | null>(null);
-  // "Play online" was chosen for this ruleset: the create-room screen is showing (S53).
-  const [creating, setCreating] = useState<RulesetInfo | null>(null);
-  // A game record opened for replay (S46): the game it replays to, played on from there.
-  const [opened, setOpened] = useState<(Opened & { ok: true }) | null>(null);
+  // How the home page's button asked to play; a game's address alone says nothing of it.
+  const [start, setStart] = useState<Mode | undefined>(undefined);
+  // Who the game on screen is against, as the game tells it.
+  const [opponent, setOpponent] = useState<string | null>(null);
+  // Where "Cancel" on the online setup goes back to.
+  const [onlineFrom, setOnlineFrom] = useState('/');
+  // A game record opened for replay (S46): the game it replays to, played on from there. `n` tells
+  // one opened record from the next.
+  const [opened, setOpened] = useState<(Opened & { ok: true; n: number }) | null>(null);
+  const [pieces, setPieces] = useState<PieceStyle>(() => loadPieceStyle(store));
+  const pieceStyle = useMemo(
+    () => ({
+      style: pieces,
+      setStyle: (style: PieceStyle) => {
+        setPieces(style);
+        savePieceStyle(store, style);
+      },
+    }),
+    [pieces, store],
+  );
   // The player's own rulesets live in this browser only (privacy page).
   const [customs, setCustoms] = useState<CustomRuleset[]>(() => loadCustoms(store));
   const [editing, setEditing] = useState<string | undefined>(undefined);
@@ -190,9 +248,15 @@ export function App({
     const next = customs.filter((c) => c.id !== id);
     setCustoms(next);
     saveCustoms(store, next);
+    if (store) clearGuest(store, id);
   };
   useEffect(() => {
-    const onPop = () => setHere(window.location.pathname);
+    const onPop = () => {
+      // Back and Forward show each address as it stands, never a record opened in between.
+      setOpened(null);
+      setStart(undefined);
+      setHere(window.location.pathname);
+    };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
@@ -202,23 +266,23 @@ export function App({
   };
   // Every change of screen starts at its top: a game picked low on the home page opens at the
   // board, not at the bottom of the game page (owner, 3 Nov 2026).
-  const screen = [
-    here,
-    picked ? `${picked.id}@${picked.version}` : '',
-    creating?.id ?? '',
-    opened?.date ?? '',
-  ].join('|');
+  const screen = [here, opened?.n ?? ''].join('|');
   useEffect(() => {
     if (typeof window !== 'undefined') window.scrollTo?.(0, 0);
   }, [screen]);
-  const play = (r: RulesetInfo) => {
+  const play = (r: RulesetInfo, how?: Mode) => {
     setPlayers(r.players);
-    setPicked(r);
+    setOpened(null);
+    setStart(how);
+    navigate(playPath(r.id));
+  };
+  const playOnline = (r: RulesetInfo) => {
+    setPlayers(r.players);
+    setOnlineFrom(here);
+    navigate(onlinePath(r.id));
   };
   const home = () => {
-    setCreating(null);
     setOpened(null);
-    setPicked(null);
     navigate('/');
   };
   // In-page navigation keeps the app from fetching anything after load.
@@ -226,11 +290,30 @@ export function App({
     e.preventDefault();
     navigate(to);
   };
-  const page = pageOf(here);
+  /** A bundled ruleset or one of the player's own. */
+  const rulesetOf = (id: string | undefined): RulesetInfo | undefined => {
+    if (id === undefined) return undefined;
+    const own = customs.find((c) => c.id === id);
+    return findRuleset(id) ?? (own && customInfo(own));
+  };
+  // The address says which game is on screen, so Back leaves it and Reload stays on it. A record
+  // brings the ruleset it was played on, which may be one this browser does not keep.
+  const playId = playIdOf(here);
+  const picked = useMemo(
+    () => (opened && opened.info.id === playId ? opened.info : rulesetOf(playId)),
+    [opened, playId, customs],
+  );
+  const addressed = pageOf(here);
+  const page =
+    (addressed === 'play' && !picked?.playable) || (addressed === 'online' && !picked?.online)
+      ? 'notfound'
+      : addressed;
   const rulesName =
     page === 'rules'
-      ? (findRuleset(rulesIdOf(here)!)?.name ?? customs.find((c) => c.id === rulesIdOf(here))?.name)
-      : undefined;
+      ? rulesetOf(rulesIdOf(here))?.name
+      : page === 'play'
+        ? picked?.name
+        : undefined;
   useEffect(() => {
     if (typeof document === 'undefined') return;
     document.title = titleOf(page, rulesName);
@@ -247,197 +330,194 @@ export function App({
             ? 'Page not found'
             : page === 'build'
               ? 'Change ruleset'
-              : page === 'room' || (creating && page === 'game')
-                ? 'Online'
-                : picked && page === 'game'
-                  ? `Hot-seat · ${picked.players} players`
-                  : 'Play in your browser · no account needed';
+              : page === 'puzzles'
+                ? 'Checkmate puzzles'
+                : page === 'room' || page === 'online'
+                  ? 'Online'
+                  : page === 'play'
+                    ? (opponent ?? `${picked!.players} players`)
+                    : 'Play in your browser · no account needed';
   return (
-    <main className="page">
-      {/* Row 6 (S95): first in the tab order wherever a board may be played; hidden (CSS) when none is drawn. */}
-      {(page === 'game' || page === 'room' || page === 'learn') && (
-        <a
-          className="skip-link"
-          href={`#${BOARD_ID}`}
-          onClick={(e) => {
-            // Focus the board without putting #board in the address (a share link lives there).
-            e.preventDefault();
-            document.getElementById(BOARD_ID)?.focus();
-          }}
-        >
-          Skip to the board
-        </a>
-      )}
-      <header className="masthead">
-        <a
-          href="/"
-          className="brand"
-          onClick={(e) => {
-            e.preventDefault();
-            home();
-          }}
-          aria-label="Chess Nines™ home"
-        >
-          <img className="brand-mark" src={EMBLEM_URL} alt="" width="64" height="64" />
-          <h1>
-            Chess Nines<span className="tm">™</span>
-          </h1>
-        </a>
-        <p>{subtitle}</p>
-      </header>
-      {/* A room page counts as a game in progress: its game is never reloaded under it. */}
-      <UpdateNotice
-        updates={updates}
-        busy={page === 'room' || (page === 'game' && !creating && !!picked && gameBusy)}
-      />
-      <Suspense
-        fallback={
-          <p className="facts" role="status">
-            Loading…
-          </p>
-        }
-      >
-        {page === 'notfound' ? (
-          <NotFound linkTo={go} />
-        ) : page === 'privacy' ? (
-          <Privacy />
-        ) : page === 'learn' ? (
-          <Learn
-            store={store}
-            linkTo={go}
-            onPlay={() => {
-              play(findRuleset(DEFAULT_RULESET_ID)!);
-              navigate('/');
+    <PieceStyleContext value={pieceStyle}>
+      <main className="page">
+        {/* Row 6 (S95): first in the tab order wherever a board may be played; hidden (CSS) when none is drawn. */}
+        {(page === 'game' ||
+          page === 'play' ||
+          page === 'room' ||
+          page === 'learn' ||
+          page === 'puzzles') && (
+          <a
+            className="skip-link"
+            href={`#${BOARD_ID}`}
+            onClick={(e) => {
+              // Focus the board without putting #board in the address (a share link lives there).
+              e.preventDefault();
+              document.getElementById(BOARD_ID)?.focus();
             }}
-          />
-        ) : page === 'how' ? (
-          <HowToPlay
-            linkTo={go}
-            onHome={home}
-            onBuild={() => {
-              setEditing(undefined);
-              setShared(undefined);
-              setBuildBase(DEFAULT_RULESET_ID);
-              navigate(BUILD_PATH);
-            }}
-          />
-        ) : page === 'build' ? (
-          <Builder
-            key={editing ?? (shared ? 'shared' : `new-${buildBase}`)}
-            base={buildBase}
-            {...(editing && { saved: customs.find((c) => c.id === editing) })}
-            {...(!editing && shared && { draft: shared })}
-            taken={customs.map((c) => c.id)}
-            onSave={keepCustom}
-            onPlay={(c) => {
-              play(customInfo(c));
-              navigate('/');
-            }}
-          />
-        ) : page === 'rules' ? (
-          <RulesPage
-            id={rulesIdOf(here)!}
-            customs={customs.map(customInfo)}
-            linkTo={go}
-            onPlay={(r) => {
-              play(r);
-              navigate('/');
-            }}
-          />
-        ) : page === 'room' ? (
-          <OnlineRoom
-            key={roomCodeOf(here)}
-            code={roomCodeOf(here)!}
-            store={store}
-            onLeave={() => navigate('/')}
-            linkTo={go}
-          />
-        ) : creating ? (
-          <CreateRoom
-            ruleset={creating}
-            store={store}
-            linkTo={go}
-            onCancel={() => setCreating(null)}
-            onCreated={(code) => {
-              setCreating(null);
-              navigate(roomPath(code));
-            }}
-          />
-        ) : picked ? (
-          <Game
-            key={opened ? `record-${opened.date}-${picked.id}` : picked.id}
-            ruleset={picked}
-            {...(opened && { initial: fromGame(opened.game, opened.timed) })}
-            onChangeRuleset={() => {
-              setOpened(null);
-              setPicked(null);
-            }}
-            onPlayOnline={() => setCreating(picked)}
-            onBusy={setGameBusy}
-            onJoinRoom={(code) => navigate(roomPath(code))}
-            onOpenRecord={(r) => {
-              setOpened(r);
-              play(r.info);
-            }}
-          />
-        ) : (
-          <RulePicker
-            players={players}
-            onPlayers={setPlayers}
-            onPick={play}
-            onPlayOnline={setCreating}
-            onJoinRoom={(code) => navigate(roomPath(code))}
-            linkTo={go}
-            learnHref={LEARN_PATH}
-            customs={customs.map(customInfo)}
-            onBuild={(n) => {
-              setEditing(undefined);
-              setShared(undefined);
-              setBuildBase(n === 3 ? DEFAULT_3P_RULESET_ID : DEFAULT_RULESET_ID);
-              navigate(BUILD_PATH);
-            }}
-            onEdit={(id) => {
-              setEditing(id);
-              navigate(BUILD_PATH);
-            }}
-            onDelete={dropCustom}
-          />
-        )}
-      </Suspense>
-      <footer className="site-footer">
-        {page !== 'game' ? (
-          <a href="/" onClick={go('/')}>
-            Back to the game
-          </a>
-        ) : (
-          <a href={PRIVACY_PATH} onClick={go(PRIVACY_PATH)}>
-            Privacy
+          >
+            Skip to the board
           </a>
         )}
-        {' · '}
-        <a href={HOW_PATH} onClick={go(HOW_PATH)}>
-          How to play
-        </a>
-        {' · '}
-        <a href={DISCUSSIONS_URL} target="_blank" rel="noopener noreferrer">
-          Suggest a variant
-        </a>
-        {' · '}
-        <a href={FEEDBACK_URL} target="_blank" rel="noopener noreferrer">
-          Feedback
-        </a>
-        {' · '}
-        <a href={STORY_SITE_URL} target="_blank" rel="noopener noreferrer">
-          Chessnines.com
-        </a>
-        {' · '}
-        <a href={LICENSES_PATH} target="_blank" rel="noopener noreferrer">
-          Licenses
-        </a>
-        <span className="legal">
-          © {COPYRIGHT_YEAR} Chess Nines™ is a trademark of {RIGHTS_HOLDER}.
-        </span>
-      </footer>
-    </main>
+        <header className="masthead">
+          <a
+            href="/"
+            className="brand"
+            onClick={(e) => {
+              e.preventDefault();
+              home();
+            }}
+            aria-label="Chess Nines™ home"
+          >
+            <img className="brand-mark" src={EMBLEM_URL} alt="" width="64" height="64" />
+            <h1>
+              Chess Nines<span className="tm">™</span>
+            </h1>
+          </a>
+          <p>{subtitle}</p>
+        </header>
+        {/* A room page counts as a game in progress: its game is never reloaded under it. */}
+        <UpdateNotice updates={updates} busy={page === 'room' || (page === 'play' && gameBusy)} />
+        <Suspense
+          fallback={
+            <p className="facts" role="status">
+              Loading…
+            </p>
+          }
+        >
+          {page === 'notfound' ? (
+            <NotFound linkTo={go} />
+          ) : page === 'privacy' ? (
+            <Privacy />
+          ) : page === 'learn' ? (
+            <Learn
+              store={store}
+              linkTo={go}
+              onPlay={() => play(findRuleset(DEFAULT_RULESET_ID)!)}
+            />
+          ) : page === 'puzzles' ? (
+            <Puzzles store={store} linkTo={go} />
+          ) : page === 'how' ? (
+            <HowToPlay
+              linkTo={go}
+              onHome={home}
+              onBuild={() => {
+                setEditing(undefined);
+                setShared(undefined);
+                setBuildBase(DEFAULT_RULESET_ID);
+                navigate(BUILD_PATH);
+              }}
+            />
+          ) : page === 'build' ? (
+            <Builder
+              key={editing ?? (shared ? 'shared' : `new-${buildBase}`)}
+              base={buildBase}
+              {...(editing && { saved: customs.find((c) => c.id === editing) })}
+              {...(!editing && shared && { draft: shared })}
+              taken={customs.map((c) => c.id)}
+              onSave={keepCustom}
+              onPlay={(c) => play(customInfo(c))}
+            />
+          ) : page === 'rules' ? (
+            <RulesPage
+              id={rulesIdOf(here)!}
+              customs={customs.map(customInfo)}
+              linkTo={go}
+              onPlay={(r) => play(r)}
+            />
+          ) : page === 'room' ? (
+            <OnlineRoom
+              key={roomCodeOf(here)}
+              code={roomCodeOf(here)!}
+              store={store}
+              onLeave={() => navigate('/')}
+              linkTo={go}
+            />
+          ) : page === 'online' ? (
+            <CreateRoom
+              key={picked!.id}
+              ruleset={picked!}
+              store={store}
+              linkTo={go}
+              onCancel={() => navigate(onlineFrom)}
+              onCreated={(code) => navigate(roomPath(code))}
+            />
+          ) : page === 'play' ? (
+            <Game
+              key={opened ? `record-${opened.n}` : `${picked!.id}@${picked!.version}`}
+              ruleset={picked!}
+              store={store}
+              start={opened ? undefined : start}
+              {...(opened && { initial: fromGame(opened.game, opened.timed) })}
+              onOpponent={setOpponent}
+              onChangeRuleset={home}
+              onPlayOnline={() => playOnline(picked!)}
+              onBusy={setGameBusy}
+              onJoinRoom={(code) => navigate(roomPath(code))}
+              onOpenRecord={(r) => {
+                play(r.info);
+                setOpened({ ...r, n: (opened?.n ?? 0) + 1 });
+              }}
+            />
+          ) : (
+            <RulePicker
+              players={players}
+              onPlayers={setPlayers}
+              onPick={play}
+              onPlayOnline={playOnline}
+              unfinished={unfinishedGames(store, [...listRulesets(), ...customs.map(customInfo)])}
+              onJoinRoom={(code) => navigate(roomPath(code))}
+              linkTo={go}
+              learnHref={LEARN_PATH}
+              customs={customs.map(customInfo)}
+              onBuild={(n) => {
+                setEditing(undefined);
+                setShared(undefined);
+                setBuildBase(n === 3 ? DEFAULT_3P_RULESET_ID : DEFAULT_RULESET_ID);
+                navigate(BUILD_PATH);
+              }}
+              onEdit={(id) => {
+                setEditing(id);
+                navigate(BUILD_PATH);
+              }}
+              onDelete={dropCustom}
+            />
+          )}
+        </Suspense>
+        <footer className="site-footer">
+          {page !== 'game' && page !== 'play' ? (
+            <a href="/" onClick={go('/')}>
+              Back to the game
+            </a>
+          ) : (
+            <a href={PRIVACY_PATH} onClick={go(PRIVACY_PATH)}>
+              Privacy
+            </a>
+          )}
+          {' · '}
+          <a href={HOW_PATH} onClick={go(HOW_PATH)}>
+            How to play
+          </a>
+          {' · '}
+          <a href={DISCUSSIONS_URL} target="_blank" rel="noopener noreferrer">
+            Suggest a variant
+          </a>
+          {' · '}
+          <a href={FEEDBACK_URL} target="_blank" rel="noopener noreferrer">
+            Feedback
+          </a>
+          {' · '}
+          <a href={STORY_SITE_URL} target="_blank" rel="noopener noreferrer">
+            Chessnines.com
+          </a>
+          {' · '}
+          <a href={LICENSES_PATH} target="_blank" rel="noopener noreferrer">
+            Licenses
+          </a>
+          <span className="legal">
+            © {COPYRIGHT_YEAR} Chess Nines™ is a trademark of {RIGHTS_HOLDER}.
+          </span>
+        </footer>
+      </main>
+    </PieceStyleContext>
   );
 }

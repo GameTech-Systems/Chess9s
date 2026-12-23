@@ -20,8 +20,18 @@ Give each tester the link and these tasks, and watch or ask them to note what ha
 ## What to note
 
 - Where they hesitate, misread a rule or ask for help, and what they expected instead.
+- For every finished game: the ruleset, how many moves it lasted, about how many minutes, how it ended (checkmate, draw and why, resignation, time) and who won. "Save game record" (under More, or on the panel when the game ends) keeps the ruleset, moves and result in a file; ask for the file. Record games that were given up too, with the move and the reason.
 - Device, browser and screen size.
 - Anything that looks broken, with a screenshot if they can.
+
+## Results sheet
+
+One row a finished or abandoned game, so game length and the balance between the sides can be read from people and not only from computer self-play.
+
+| Date | Ruleset | Players (people / computer level) | Moves | Minutes | How it ended | Winner's side | Record saved? |
+| ---- | ------- | --------------------------------- | ----- | ------- | ------------ | ------------- | ------------- |
+
+Use initials or a number for testers, never full names. Keep the filled-in sheet out of this repository.
 
 ## Device checks
 

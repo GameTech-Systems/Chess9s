@@ -347,8 +347,8 @@ describe('privacy page covers the saved rulesets', () => {
   it('names the storage key and carries the new date', () => {
     const html = renderToStaticMarkup(<App path="/privacy" />);
     expect(html).toContain('chess9s.rulesets');
-    expect(PRIVACY_UPDATED).toBe('21 November 2026');
-    expect(html).toContain('Last updated 21 November 2026');
+    expect(PRIVACY_UPDATED).toBe('23 December 2026');
+    expect(html).toContain('Last updated 23 December 2026');
   });
 });
 

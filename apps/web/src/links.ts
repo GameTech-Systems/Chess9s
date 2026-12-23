@@ -38,3 +38,6 @@ export const PRESS_URL: string = `${STORY_SITE_URL}/press`;
 /** The guided first game (S106): its page, and the offer to open it on the home page and in the Quick Start Guide. */
 export const LEARN_PATH = '/learn';
 export const LEARN_OFFER = 'Learn by playing (about 3 minutes)';
+
+/** Checkmate puzzles, played like the lessons. */
+export const PUZZLES_PATH = '/puzzles';

@@ -15,6 +15,7 @@ import {
   REPLACED_TEXT,
   awayLeft,
   canAct,
+  canPlay,
   mySeatOut,
   onlineHighlights,
   onlineStatus,
@@ -25,7 +26,8 @@ import {
 import { saveRecordFile } from './game/record';
 import { RoomController, type Phase } from './game/roomController';
 import { roomInviteMailto, roomPath } from './game/share';
-import { clockLines, rounds, statusLine } from './game/session';
+import { clockLines, rounds, statusLine, whyNot } from './game/session';
+import { useCoastMoment } from './coastMoment';
 import { BoardImageButton } from './BoardImageButton';
 import { detailLine } from './game/boardImage';
 import { noticeLines, phaseLine, resignPrompt, resultCard, seatLines } from './game/threeText';
@@ -195,10 +197,14 @@ function OnlineGame({
   const [sound, setSound] = useState(true);
   const list = useRef<HTMLOListElement>(null);
   const moveCount = useRef(game.moves.length);
+  const { opened: coastOpened, lit } = useCoastMoment(game);
+  // Why the piece just tapped cannot move.
+  const [why, setWhy] = useState<string | null>(null);
+  useEffect(() => setWhy(null), [game]);
   useEffect(() => {
     const before = moveCount.current;
     moveCount.current = game.moves.length;
-    if (sound) play(soundsFor(before, game.moves.length, over));
+    if (sound) play(soundsFor(before, game.moves.length, over, coastOpened()));
   }, [game.moves.length]);
   useEffect(() => {
     list.current?.scrollTo({ top: list.current.scrollHeight });
@@ -226,7 +232,7 @@ function OnlineGame({
     away[side] !== undefined ? ` · out of time in ${formatLeft(away[side])}` : '';
   const flagged = (side: string) => clocks.find((c) => c.side === side)?.flagged === true;
 
-  const marks = onlineHighlights(online);
+  const marks = { ...onlineHighlights(online), coastOpened: lit };
   const announcer = useAnnouncer({
     game,
     selected: online.model.selected,
@@ -245,7 +251,12 @@ function OnlineGame({
           players={game.rules.players}
           position={game.position}
           highlights={marks}
-          onSquareClick={(at) => controller.press(at)}
+          onSquareClick={(at) => {
+            const reason = canPlay(online) ? whyNot(online.model, at) : null;
+            setWhy(reason);
+            if (reason) announcer.say(reason);
+            controller.press(at);
+          }}
           target
         />
       </div>
@@ -258,6 +269,12 @@ function OnlineGame({
         >
           {onlineStatus(online)}
         </p>
+
+        {why && (
+          <p className="facts notice" data-why="">
+            {why}
+          </p>
+        )}
 
         {online.closed === 'outdated' && (
           <p className="facts banner" role="alert">
@@ -482,7 +499,7 @@ function OnlineGame({
           </button>
         </div>
 
-        <ol className="moves" aria-label="Moves" ref={list}>
+        <ol className="moves" aria-label="Moves" tabIndex={0} ref={list}>
           {rounds(game).map((r) => (
             <li key={r.number} value={r.number}>
               <span>{r.first}</span>

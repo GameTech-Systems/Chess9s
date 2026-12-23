@@ -20,6 +20,7 @@ describe('pages loaded on demand (row 4, S95)', () => {
       'Learn',
       'OnlineRoom',
       'Privacy',
+      'Puzzles',
       'RulesPage',
     ]);
     for (const file of ['./App.tsx', './Game.tsx', './RulePicker.tsx', './main.tsx']) {

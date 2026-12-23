@@ -266,10 +266,11 @@ describe('play aids, part 2', () => {
 });
 
 describe('computer opponent and guest play', () => {
-  it('offers a mode choice, hot-seat by default', () => {
+  it('asks who is playing before the first move, two players on one screen by default', () => {
     const html = render();
-    expect(html).toContain('aria-label="Opponent"');
-    expect(html).toMatch(/aria-pressed="true"[^>]*>Hot-seat</);
+    expect(html).toContain('Who is playing?');
+    expect(html.indexOf('aria-label="Opponent"')).toBeLessThan(html.indexOf('Quick Start Guide'));
+    expect(html).toMatch(/aria-pressed="true"[^>]*>Two players</);
     expect(html).toMatch(/aria-pressed="false"[^>]*>Computer</);
   });
 
@@ -367,5 +368,95 @@ describe('2-player games against the computer (owner note, 28 Nov 2026)', () => 
     const html = render();
     expect(html).not.toContain('aria-label="Play as"');
     expect(html).not.toContain('aria-label="Computer level"');
+  });
+});
+
+describe('the home page starts and continues games (audit A1 to A3)', () => {
+  const info = (id: string) => listRulesets().find((r) => r.id === id)!;
+  const memory = () => {
+    const data = new Map<string, string>();
+    return {
+      getItem: (k: string) => data.get(k) ?? null,
+      setItem: (k: string, v: string) => void data.set(k, v),
+      removeItem: (k: string) => void data.delete(k),
+    };
+  };
+  const moved = (id = 'standard-2p') => {
+    const { game } = newModel(createRules(id), info(id));
+    return playMove(game, game.legal[0]!);
+  };
+
+  it('puts the buttons that start a game above the art, the room box and the rulesets', () => {
+    const html = renderToStaticMarkup(<App />);
+    const order = ['Play the computer', 'Play a friend', 'Learn by playing', 'class="coast-row"'];
+    const at = order.map((text) => html.indexOf(text));
+    expect(at).toEqual([...at].sort((a, b) => a - b));
+    expect(at[0]).toBeGreaterThan(-1);
+    expect(html.indexOf('Join a room')).toBeGreaterThan(at[3]!);
+    expect(html).not.toContain('Continue your game');
+  });
+
+  it('offers every game in progress first, the last one opened on top', () => {
+    const store = memory();
+    saveGuest(store, { game: moved('easy-2p'), mode: 'hot-seat' });
+    saveGuest(store, { game: moved(), mode: 'computer' });
+    const html = renderToStaticMarkup(<App store={store} />);
+    expect(html.indexOf('Continue your game')).toBeLessThan(html.indexOf('Play the computer'));
+    expect(html.indexOf('Continue Standard')).toBeLessThan(html.indexOf('Continue Easy Start'));
+    expect(html).toMatch(/Against the computer · 1 move</);
+    expect(html).toMatch(/Two players, one screen · 1 move</);
+  });
+
+  it('opens the game kept for a ruleset at its own address', () => {
+    const store = memory();
+    saveGuest(store, { game: moved(), mode: 'computer', side: 'light' });
+    saveGuest(store, { game: moved('easy-2p'), mode: 'hot-seat' });
+    const html = renderToStaticMarkup(<App path="/play/standard-2p" store={store} />);
+    expect(html).toContain('Light to move');
+    expect(html).not.toContain('Who is playing?');
+    expect(renderToStaticMarkup(<App path="/play/nope" store={store} />)).toContain(
+      'Page not found',
+    );
+  });
+
+  it('starts a new game when the other way to play is asked for, and can bring the old one back', () => {
+    const store = memory();
+    const game = moved();
+    saveGuest(store, { game, mode: 'computer', side: 'light' });
+    const other = renderToStaticMarkup(<Game store={store} ruleset={ruleset} start="hot-seat" />);
+    expect(other).toContain('Undo new game');
+    expect(other).toContain('Who is playing?');
+    const same = renderToStaticMarkup(<Game store={store} ruleset={ruleset} start="computer" />);
+    expect(same).toContain('Light to move');
+    expect(same).not.toContain('Undo new game');
+  });
+});
+
+describe('beside the board (audit B7, C4)', () => {
+  const won = () => {
+    let game = newGame(createRules('draft-2p'), practice);
+    for (const notation of hotSeatMate.moves) {
+      game = playMove(
+        game,
+        game.legal.find((m) => toNotation(m) === notation)!,
+      );
+    }
+    return fromGame(game);
+  };
+
+  it('keeps Undo and New game out of More, which is closed until the game ends', () => {
+    const html = render();
+    const more = html.indexOf('<details class="more"');
+    expect(html).not.toContain('<details class="more" open');
+    for (const text of ['>Undo<', '>New game<', '>Show legal moves<'])
+      expect(html.indexOf(text)).toBeLessThan(more);
+    for (const text of ['aria-label="Game record"', '>Sound<', '>Letters on pieces<'])
+      expect(html.indexOf(text)).toBeGreaterThan(more);
+  });
+
+  it('offers a review once the game is over', () => {
+    expect(render(won(), practice)).toContain('Review this game');
+    expect(render(won(), practice)).toContain('<details class="more" open');
+    expect(render()).not.toContain('Review this game');
   });
 });
