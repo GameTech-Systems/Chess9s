@@ -13,6 +13,7 @@ import {
   toggleDanger,
   toggleMoves,
   undo,
+  whyNot,
   type Model,
 } from './session';
 import { createRules, listRulesets, ruleset, rulesetSettings } from './rules';
@@ -452,5 +453,80 @@ describe('a move made for the computer', () => {
     const next = playFor(m, m.game.legal[0]!);
     expect(next.game.moves).toHaveLength(1);
     expect(undo(next).game.moves).toHaveLength(0);
+  });
+});
+
+describe('why a piece cannot be picked up', () => {
+  const at = (position: Position, turn: string, coastOpen = false) =>
+    fromGame(newGame(createRules(), ruleset, { position, turn, coastOpen }));
+
+  it('says the Coast is closed, whose turn it is, or that nothing is open to the piece', () => {
+    const start = newModel(); // dark moves first
+    expect(whyNot(start, 'a9')).toBe(
+      'The Coast is closed. Move the Dragon Tail from A5 to E5 to open it.',
+    );
+    expect(whyNot(start, 'e2')).toBe("It is Dark's turn.");
+    expect(whyNot(start, 'e9')).toBe('This piece has no legal move right now.');
+    // A piece that can move, an empty square, and a shown capture have nothing to explain.
+    expect(whyNot(start, 'b8')).toBeNull();
+    expect(whyNot(start, 'a5')).toBeNull();
+    expect(whyNot(start, 'e4')).toBeNull();
+  });
+
+  it('says when a piece is pinned, when the side is in check, and why the Tail waits', () => {
+    const pinned: Position = {
+      f1: king('light'),
+      f2: { piece: 'knight', side: 'light' },
+      f8: { piece: 'rook', side: 'dark' },
+      h9: king('dark'),
+      a5: { piece: 'dragon-tail', side: 'neutral' },
+    };
+    expect(whyNot(at(pinned, 'light'), 'f2')).toBe(
+      'Moving this piece would leave your King in check.',
+    );
+    const { f2, ...open } = pinned;
+    const checked = at({ ...open, c1: f2! }, 'light');
+    expect(checked.game.inCheck).toBe(true);
+    expect(whyNot(checked, 'c1')).toBe('Light is in check, and this piece cannot help.');
+    expect(whyNot(checked, 'a5')).toBe('Light is in check, so the Dragon Tail has to wait.');
+  });
+
+  it('says when the Dragon Tail was moved last turn', () => {
+    // Dark takes the Tail on to i5 after opening the Coast, then may not move it a third time.
+    const m = clicks(newModel(), 'a5', 'e5', 'e2', 'e4', 'e5', 'i5', 'e4', 'd4');
+    const light = m.game.legal.find((x) => x.from === 'b2')!;
+    const next = m.game.turn === 'light' ? clicks(m, light.from, light.to) : m;
+    expect(next.game.turn).toBe('dark');
+    expect(whyNot(next, 'i5')).toBe(
+      'Dark moved the Dragon Tail last turn and has to move something else first.',
+    );
+  });
+});
+
+describe('the pawn-safe squares', () => {
+  const position: Position = {
+    f1: king('light'),
+    f9: king('dark'),
+    d4: { piece: 'pawn', side: 'light', home: 'd2', moved: true },
+    c7: { piece: 'pawn', side: 'light', home: 'c2', moved: true },
+    e2: { piece: 'pawn', side: 'light', home: 'e2' },
+  };
+  const under = (id: string) => {
+    const info = listRulesets().find((r) => r.id === id)!;
+    return fromGame(newGame(createRules(id), info, { position, turn: 'light' }));
+  };
+
+  it("marks the picked-up pawn's own square, and pawns already safe", () => {
+    const m = click(under('standard-2p'), 'd4');
+    expect(highlights(m).safe).toEqual(['d6']);
+    expect(highlights(m).sheltered).toEqual(['c7']);
+    expect(highlights(click(under('standard-2p'), 'e2')).safe).toEqual([]);
+    expect(highlights(toggleMoves(m)).safe).toEqual([]);
+  });
+
+  it('marks nothing where the ruleset has no safe zones', () => {
+    const m = click(under('easy-2p'), 'd4');
+    expect(highlights(m).safe).toEqual([]);
+    expect(highlights(m).sheltered).toEqual([]);
   });
 });

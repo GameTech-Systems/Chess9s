@@ -17,7 +17,8 @@ const head = (html: string, re: RegExp) => re.exec(html)?.[1];
 describe('the page list', () => {
   it('has the home page, how to play, learn, privacy and the rules page of each preset', () => {
     const paths = pages.map((p) => p.path);
-    for (const path of ['/', '/how-to-play', '/learn', '/privacy']) expect(paths).toContain(path);
+    for (const path of ['/', '/how-to-play', '/learn', '/puzzles', '/privacy'])
+      expect(paths).toContain(path);
     for (const id of [...HOME_PRESETS[2], ...HOME_PRESETS[3]])
       expect(paths).toContain(`/rules/${id}`);
   });
@@ -130,7 +131,7 @@ describe('main text', () => {
     const home = text('/');
     for (const id of [...HOME_PRESETS[2], ...HOME_PRESETS[3]])
       expect(home).toContain(`href="/rules/${id}"`);
-    for (const href of ['/how-to-play', '/learn', '/privacy'])
+    for (const href of ['/how-to-play', '/learn', '/puzzles', '/privacy'])
       expect(home).toContain(`href="${href}"`);
     expect(home).toMatch(/9×9/);
   });

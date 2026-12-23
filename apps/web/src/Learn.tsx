@@ -3,6 +3,7 @@ import { Board } from './board/Board';
 import { boardData, pieceLetters } from './board/data';
 import { statusLine } from './game/session';
 import type { Store } from './game/guest';
+import { PUZZLES_PATH } from './links';
 import { LESSONS, lessonGame, type Lesson } from './learn/lessons';
 import { begin, lessonHighlights, solved, tap, type Note, type Step } from './learn/play';
 import { loadProgress, markDone, nextLesson, saveProgress, type Progress } from './learn/progress';
@@ -221,6 +222,9 @@ export function Learn({
             <button type="button" className="again" onClick={() => setIndex(0)}>
               Start the lessons again
             </button>
+            <a href={PUZZLES_PATH} onClick={linkTo?.(PUZZLES_PATH)}>
+              Try the checkmate puzzles
+            </a>
             <a href="/" onClick={linkTo?.('/')}>
               Back to the home page
             </a>

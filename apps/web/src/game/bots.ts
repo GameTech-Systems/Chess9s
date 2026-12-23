@@ -5,8 +5,9 @@
 //   Easy    one move ahead (2 players: the search to depth 1; 3 players: the S58 greedy player);
 //   Medium  the search to depth 2 (2 players only; a 3-player seat that has it plays Hard);
 //   Hard    the search to depth 3 (3 players: played paranoid, S62).
-// A 3-player seat offers Random, the greedy player (Easy) and Hard, labelled Easy, Medium and Hard
-// (D106, D107).
+// A 3-player seat offers Random, the greedy player (Easy) and Hard (D106, D107), under those names:
+// the same word then means the same kind of player with two or three at the board. There is no
+// Medium with three, because two moves ahead stops before the third seat has answered.
 // Every search scores a checkmate above any material, the fastest first, and follows captures past
 // its depth (quiescence), so from Easy up the computer takes a mate it sees and keeps its pieces
 // out of reach of a capture it sees.
@@ -25,26 +26,26 @@ export type Level = (typeof LEVELS)[number];
 export const LEVELS_3P = ['Random', 'Easy', 'Hard'] as const;
 export type Level3p = (typeof LEVELS_3P)[number];
 
-/** What a 3-player seat's buttons say: Simple plays random moves, Medium is the greedy player, Hard searches. */
+/** What a 3-player seat's buttons say (owner, 23 Dec 2026: labels may change, levels stay). */
 export const LEVEL_LABEL_3P: Record<Level3p, string> = {
-  Random: 'Simple',
-  Easy: 'Medium',
+  Random: 'Random',
+  Easy: 'Easy',
   Hard: 'Hard',
 };
 
 /** What each 3-player level does, in plain words, for the game screen. */
 export const LEVEL_HELP_3P: Record<Level3p, string> = {
   Random: 'plays any legal move',
-  Easy: 'plays the best move it sees right now',
-  Hard: 'looks three moves ahead and is slower',
+  Easy: 'takes the best move it sees now, without looking at replies',
+  Hard: 'looks three moves ahead, one for each seat, and is slower',
 };
 
 /** What each level does, in plain words, for the game screen. */
 export const LEVEL_HELP: Record<Level, string> = {
   Random: 'any legal move',
-  Easy: 'looks one move ahead',
-  Medium: 'looks two moves ahead',
-  Hard: 'looks three moves ahead and is slower',
+  Easy: 'looks one move ahead: its own',
+  Medium: 'looks two moves ahead: its own and your reply',
+  Hard: 'looks three moves ahead: its own, your reply and its next, and is slower',
 };
 
 /** Level names kept by earlier versions (S62) and the levels they now are. */

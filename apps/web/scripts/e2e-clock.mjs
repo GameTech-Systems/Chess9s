@@ -193,7 +193,6 @@ async function twoPlayer(browser, options, size) {
   const darkAt = await timeOf(page, 'Dark');
   const lightAt = await timeOf(page, 'Light');
   await page.reload();
-  await play(page, 'Standard');
   await page.locator('ul[aria-label="Clocks"]').waitFor({ timeout: TIMEOUT });
   check((await moveCount(page)) === 2, `${label}: a reload keeps the two moves`);
   check(
@@ -253,7 +252,6 @@ async function threePlayer(browser, options, size) {
   await page.clock.runFor(3_000);
   const lightAt = await timeOf(page, 'Light');
   await page.reload();
-  await play(page, 'Standard (3-player)');
   await page.locator('ul[aria-label="Seats"]').waitFor({ timeout: TIMEOUT });
   check(
     (await moveCount(page)) === 1 && (await timeOf(page, 'Light')) === lightAt,

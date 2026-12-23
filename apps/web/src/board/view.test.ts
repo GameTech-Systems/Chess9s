@@ -232,25 +232,21 @@ describe('pawnColor', () => {
     expect(pawnColor(data, 'dark', 'c8')).toEqual({ name: 'Burnt orange', color: '#db7209' });
   });
 
-  it("is green for the E-file pawns, the Center square's color", () => {
-    const e5 = data.squares.find((s) => s.at === 'e5')!;
-    expect(pawnColor(data, 'light', 'e2')).toEqual({ name: 'Green', color: e5.color });
-    expect(pawnColor(data, 'dark', 'e8')).toEqual({ name: 'Green', color: e5.color });
-  });
-
-  it('is none for the I-file pawns and for an unknown start', () => {
+  it('is none for the E- and I-file pawns, which have no safe square, and for an unknown start', () => {
+    expect(pawnColor(data, 'light', 'e2')).toBeUndefined();
+    expect(pawnColor(data, 'dark', 'e8')).toBeUndefined();
     expect(pawnColor(data, 'light', 'i2')).toBeUndefined();
     expect(pawnColor(data, 'dark', 'i8')).toBeUndefined();
     expect(pawnColor(data, 'light', undefined)).toBeUndefined();
   });
 
-  it('gives each side 7 distinct colors across its 8 pawns', () => {
+  it('gives each side 6 distinct colors across its 8 pawns', () => {
     for (const side of ['light', 'dark']) {
       const rank = side === 'light' ? 2 : 8;
       const colors = [...'bcdefghi']
         .map((f) => pawnColor(data, side, `${f}${rank}`)?.color)
         .filter(Boolean);
-      expect(new Set(colors).size).toBe(7);
+      expect(new Set(colors).size).toBe(6);
     }
   });
 });

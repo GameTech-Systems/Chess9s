@@ -20,22 +20,26 @@ export function useAnnouncer({
   selected: string | null | undefined;
   reach: number | null;
   me?: string | undefined;
-}): { text: string; newGame: () => void } {
+}): { text: string; newGame: () => void; say: (text: string) => void } {
   const [text, setText] = useState('');
+  // Something said for a tap, which the change it makes (a piece put down) must not talk over.
+  const said = useRef(false);
   const before = useRef({ game, selected: selected ?? null });
   const fresh = useRef(false);
   useEffect(() => {
     const was = before.current;
     const now = selected ?? null;
     before.current = { game, selected: now };
+    const spoken = said.current;
+    said.current = false;
     if (game !== was.game) {
-      const said = fresh.current ? newGameText(game, me) : announceChange(was.game, game, me);
+      const change = fresh.current ? newGameText(game, me) : announceChange(was.game, game, me);
       fresh.current = false;
-      if (said) setText(said);
+      if (change) setText(change);
     } else if (now !== was.selected) {
       const piece = now ? game.position[now] : undefined;
       if (now && piece) setText(pickedUpText(piece, now, reach));
-      else if (!now) setText('Selection cleared.');
+      else if (!now && !spoken) setText('Selection cleared.');
     }
   }, [game, selected]);
   return {
@@ -43,6 +47,10 @@ export function useAnnouncer({
     // The next change of the game is a fresh one, not a move taken back.
     newGame: () => {
       fresh.current = true;
+    },
+    say: (words) => {
+      said.current = before.current.selected !== null;
+      setText(words);
     },
   };
 }

@@ -19,7 +19,8 @@ import { Privacy } from '../Privacy';
 import { RulesPage } from '../RulesPage';
 import { HOME_PRESETS, listRulesets, type RulesetInfo } from '../game/rules';
 import { LESSONS } from '../learn/lessons';
-import { LEARN_PATH, rulesPath } from '../links';
+import { PUZZLES } from '../learn/puzzles';
+import { LEARN_PATH, PUZZLES_PATH, rulesPath } from '../links';
 
 const ORIGIN = 'https://chess9s.com';
 
@@ -46,6 +47,7 @@ const HOW_DESCRIPTION =
 const PRIVACY_DESCRIPTION =
   'Chess Nines has no accounts, no analytics and no cookies. What the app keeps in your browser, and what an online room sends and stores.';
 const LEARN_DESCRIPTION = `Learn Chess Nines by playing: ${LESSONS.length} short lessons on the board, the Coast, the Dragon Head, the Sun and Moon, the Queen and the void, the safe square, and check, then a game. About 3 minutes.`;
+const PUZZLES_DESCRIPTION = `${PUZZLES.length} checkmate-in-two puzzles for Chess Nines, a 9×9 chess variant, played on the board with the Dragon Head, the Sun and the Queen.`;
 
 /** The text up to its first full stop, cut at a word if it is still long. */
 function firstSentence(text: string, max = 170): string {
@@ -94,7 +96,7 @@ function homeMain(): string {
     `<ul>${presets.map(line).join('')}</ul>`,
     more.length > 0 ? `<h3>More variants to try</h3><ul>${more.map(line).join('')}</ul>` : '',
     '<h3>Learn</h3>',
-    `<ul><li><a href="/how-to-play">How to play</a>: the board, the pieces and the special squares.</li><li><a href="${LEARN_PATH}">Learn by playing</a>: ${LESSONS.length} short lessons, about 3 minutes.</li><li><a href="/privacy">Privacy</a>: no accounts, no analytics, no cookies.</li></ul>`,
+    `<ul><li><a href="/how-to-play">How to play</a>: the board, the pieces and the special squares.</li><li><a href="${LEARN_PATH}">Learn by playing</a>: ${LESSONS.length} short lessons, about 3 minutes.</li><li><a href="${PUZZLES_PATH}">Checkmate puzzles</a>: ${PUZZLES.length} positions, checkmate in two.</li><li><a href="/privacy">Privacy</a>: no accounts, no analytics, no cookies.</li></ul>`,
     '</article>',
   ].join('');
 }
@@ -105,6 +107,16 @@ function learnMain(): string {
     '<h2>Learn by playing</h2>',
     `<p>${LESSONS.length} short lessons on Standard, the default 2-player game, each played on a real board with the real rules. About 3 minutes in all, then a game.</p>`,
     `<ol>${LESSONS.map((l) => `<li><strong>${esc(l.title)}</strong>: ${esc(l.text)}</li>`).join('')}</ol>`,
+    '</article>',
+  ].join('');
+}
+
+function puzzlesMain(): string {
+  return [
+    '<article>',
+    '<h2>Checkmate puzzles</h2>',
+    '<p>Light moves first and checkmates on the second move, whatever dark answers. Each puzzle is played on a real board under the Standard rules.</p>',
+    `<ol>${PUZZLES.map((p) => `<li>${esc(p.title)}</li>`).join('')}</ol>`,
     '</article>',
   ].join('');
 }
@@ -132,6 +144,7 @@ export function staticPages(): StaticPage[] {
     },
     page('/how-to-play', HOW_DESCRIPTION, html(<HowToPlay />)),
     page(LEARN_PATH, LEARN_DESCRIPTION, learnMain()),
+    page(PUZZLES_PATH, PUZZLES_DESCRIPTION, puzzlesMain()),
     page('/privacy', PRIVACY_DESCRIPTION, html(<Privacy />)),
     ...publicRulesets().map((r) =>
       page(

@@ -1,7 +1,16 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { App, canonicalOf, pageOf, roomCodeOf, rulesIdOf, titleOf, SITE_TITLE } from './App';
+import {
+  App,
+  canonicalOf,
+  pageOf,
+  playIdOf,
+  roomCodeOf,
+  rulesIdOf,
+  titleOf,
+  SITE_TITLE,
+} from './App';
 import { detailLine, wrapLines } from './game/boardImage';
 import { ErrorBoundary, ErrorScreen } from './ErrorScreen';
 import { ERROR_TITLE, installErrorFallback, showPlainError } from './errorFallback';
@@ -75,6 +84,18 @@ describe('pages', () => {
     expect(pageOf('/privacy/')).toBe('privacy');
     expect(pageOf('/')).toBe('game');
     expect(pageOf('')).toBe('game');
+  });
+
+  it('gives a game on this screen, and its online setup, an address each (audit A2)', () => {
+    expect(pageOf('/play/standard-2p')).toBe('play');
+    expect(pageOf('/play/standard-2p/')).toBe('play');
+    expect(pageOf('/play/standard-2p/online')).toBe('online');
+    expect(playIdOf('/play/heavy-h3-3p/online')).toBe('heavy-h3-3p');
+    expect(pageOf('/play')).toBe('notfound');
+    expect(pageOf('/play/Bad_Id')).toBe('notfound');
+    expect(canonicalOf('/play/standard-2p')).toBe('https://chess9s.com/');
+    expect(titleOf('play', 'Standard')).toBe('Standard · Chess Nines');
+    expect(renderToStaticMarkup(<App path="/play/standard-2p/online" />)).toContain('Create room');
   });
 
   it('an unknown path is the not-found page (I47, S110): status 200, noindex, a link to the game', () => {
@@ -260,7 +281,7 @@ describe('launch files', () => {
 
   it('the sitemap lists the pages and every preset rules page, and nothing private', () => {
     const sitemap = file('../public/sitemap.xml');
-    for (const path of ['/', '/how-to-play', '/learn', '/privacy']) {
+    for (const path of ['/', '/how-to-play', '/learn', '/puzzles', '/privacy']) {
       expect(sitemap).toContain(`<loc>https://chess9s.com${path}</loc>`);
     }
     for (const id of [...HOME_PRESETS[2], ...HOME_PRESETS[3]]) {
@@ -504,9 +525,9 @@ describe('online play pages (S53)', () => {
   });
 
   it('privacy’s date changed with the page', () => {
-    expect(PRIVACY_UPDATED).toBe('21 November 2026');
+    expect(PRIVACY_UPDATED).toBe('23 December 2026');
     expect(renderToStaticMarkup(<App path="/privacy" />)).toContain(
-      'Last updated 21 November 2026',
+      'Last updated 23 December 2026',
     );
   });
 });

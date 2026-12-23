@@ -38,6 +38,7 @@ export const HowToPlay = onDemand(() => import('./HowToPlay').then((m) => m.HowT
 export const Learn = onDemand(() => import('./Learn').then((m) => m.Learn));
 export const OnlineRoom = onDemand(() => import('./OnlineRoom').then((m) => m.OnlineRoom));
 export const Privacy = onDemand(() => import('./Privacy').then((m) => m.Privacy));
+export const Puzzles = onDemand(() => import('./Puzzles').then((m) => m.Puzzles));
 export const RulesPage = onDemand(() => import('./RulesPage').then((m) => m.RulesPage));
 
 /** The pages above, by module name. */
@@ -48,12 +49,15 @@ export const ON_DEMAND = [
   'Learn',
   'OnlineRoom',
   'Privacy',
+  'Puzzles',
   'RulesPage',
 ];
 
 /** Load every page now: tests that render the app call it first. */
 export const preloadPages = async (): Promise<void> => {
   await Promise.all(
-    [Builder, CreateRoom, HowToPlay, Learn, OnlineRoom, Privacy, RulesPage].map((p) => p.preload()),
+    [Builder, CreateRoom, HowToPlay, Learn, OnlineRoom, Privacy, Puzzles, RulesPage].map((p) =>
+      p.preload(),
+    ),
   );
 };

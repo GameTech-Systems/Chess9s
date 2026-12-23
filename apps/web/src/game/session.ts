@@ -4,15 +4,18 @@
 import {
   TAIL,
   attackMap,
+  capturable,
   checkersOn,
   newGame,
   playMove,
   flagFall,
+  movesFrom as reachOf,
   resign,
   resumeClock,
   three,
   timeLeft,
   timeOut,
+  turnOptionsOf,
   type GameState,
   type GeneratedMove,
   type MoveRules,
@@ -403,6 +406,62 @@ export function vacatedSquares(game: GameState): string[] {
   return [...new Set(from)];
 }
 
+const SAFE_ZONE = 'safe-zone';
+const PAWN = 'pawn';
+
+/** The board's colored squares where this pawn could not be captured, as the ruleset has it. */
+function safeSquares(game: GameState, at: string): string[] {
+  const placed = game.position[at];
+  if (placed?.piece !== PAWN || placed.stone) return [];
+  return game.rules.board.squares
+    .filter((sq) => sq.types.includes(SAFE_ZONE) && !capturable(game.rules, sq.at, placed))
+    .map((sq) => sq.at);
+}
+
+/** The pawns standing on a square that keeps them from being captured. */
+const shelteredPawns = (game: GameState): string[] =>
+  Object.keys(game.position)
+    .filter((at) => safeSquares(game, at).includes(at))
+    .sort();
+
+const COAST = 'coast';
+
+/**
+ * Why the piece on `at` cannot be picked up, for a player who tapped it: null when it can, or when
+ * the square is empty or the board is not taking moves. Reasons only the engine's state gives.
+ */
+export function whyNot(model: Model, at: string): string | null {
+  const { game, selected } = model;
+  const placed = game.position[at];
+  if (!placed || game.result.status !== 'ongoing' || model.promoting || model.choosing) return null;
+  if (isPaused(model) || movesFrom(game, at).length > 0) return null;
+  if (selected && movesFrom(game, selected).some((m) => pickedAt(m) === at)) return null;
+  const { turn } = game;
+  if (placed.stone) return 'This piece is stone. It stays where it is.';
+  const twoPlayers = game.rules.players === 2;
+  const onCoast = game.rules.board.squares.some((sq) => sq.at === at && sq.types.includes(COAST));
+  if (twoPlayers && placed.piece === TAIL) {
+    if (game.inCheck) return `${title(turn)} is in check, so the Dragon Tail has to wait.`;
+    const limit = Number(game.rules.values['tail.repeatLimit']);
+    return limit > 0 && (game.tailRun[turn] ?? 0) >= limit
+      ? `${title(turn)} moved the Dragon Tail last turn and has to move something else first.`
+      : 'The Dragon Tail has nowhere to go right now.';
+  }
+  if (placed.side !== turn) return `It is ${title(turn)}'s turn.`;
+  if (twoPlayers && onCoast && !game.coastOpen) {
+    return 'The Coast is closed. Move the Dragon Tail from A5 to E5 to open it.';
+  }
+  if (game.inCheck) return `${title(turn)} is in check, and this piece cannot help.`;
+  const { allow } = twoPlayers ? turnOptionsOf(game) : {};
+  if (reachOf(game.rules, game.position, at, game.lost).some((m) => allow?.(m, turn) !== false)) {
+    if (!twoPlayers && onCoast) return 'This piece cannot leave the Coast yet.';
+    return game.rules.pieces[placed.piece]?.royal
+      ? 'The King has no safe square to move to.'
+      : 'Moving this piece would leave your King in check.';
+  }
+  return 'This piece has no legal move right now.';
+}
+
 /** What the board shows besides the pieces. */
 export function highlights(model: Model): Highlights {
   const { game, selected, showMoves, showDanger } = model;
@@ -421,6 +480,8 @@ export function highlights(model: Model): Highlights {
     check: game.inCheck ? royalSquares(game, game.turn) : [],
     danger: showDanger && ongoing ? endangered(game) : [],
     exposed: showDanger && ongoing ? exposedKings(game) : [],
+    safe: selected && showMoves ? safeSquares(game, selected) : [],
+    sheltered: shelteredPawns(game),
     movable: ongoing ? [...new Set(game.legal.map((m) => m.from))].sort() : [],
   };
 }

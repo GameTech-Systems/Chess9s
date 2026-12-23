@@ -1714,3 +1714,169 @@ a:hover {
   white-space: nowrap;
   border: 0;
 }
+
+/* The first choices on the home page (audit A3): they sit under the opening line, above the art. */
+.start {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+  margin: 0 auto 0.9rem;
+}
+.start[hidden] {
+  display: none;
+}
+.start button,
+.start a,
+.continue button,
+.game-actions button,
+.review > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 1.4rem;
+  box-sizing: border-box;
+  border: 1px solid color-mix(in srgb, var(--gold) 70%, transparent);
+  border-radius: 999px;
+  background: rgb(10 11 22 / 0.35);
+  color: var(--ink);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+.start button:hover,
+.start a:hover,
+.continue button:hover {
+  background: color-mix(in srgb, var(--gold) 25%, transparent);
+}
+.start .primary {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: var(--bg);
+  font-weight: 600;
+}
+.start .primary:hover {
+  background: var(--gold-text);
+}
+.puzzle-offer {
+  margin: 0;
+  text-align: center;
+}
+
+.continue {
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--gold);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--gold) 10%, var(--panel));
+}
+.continue h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.1rem;
+  font-weight: 500;
+}
+.picker .continue ul {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.continue li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+/* Who plays, before the first move; and what sits beside the board during a game (audit B2, B7). */
+.setup {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.8rem 0.9rem;
+  border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
+  border-radius: 14px;
+}
+.setup h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+.game-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.game-actions button {
+  flex: 1 1 7rem;
+  background: transparent;
+}
+.game-actions button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.more > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--gold-text);
+  cursor: pointer;
+}
+.more > summary::before {
+  content: '+';
+  width: 1.2rem;
+}
+.more[open] > summary::before {
+  content: '−';
+}
+.more-body {
+  display: grid;
+  gap: 0.75rem;
+}
+.review {
+  display: grid;
+  gap: 0.6rem;
+}
+.review input {
+  width: 100%;
+  min-height: 32px;
+  margin: 0;
+  accent-color: var(--gold);
+}
+.moves [data-shown] {
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--gold) 35%, transparent);
+}
+
+/* Quick Start Guide: a small board beside each new piece (audit A5). */
+.rules-screen .piece-guide {
+  display: grid;
+  gap: 0.8rem;
+  padding: 0;
+  list-style: none;
+}
+.piece-guide li {
+  display: grid;
+  grid-template-columns: 9.5rem 1fr;
+  align-items: center;
+  gap: 0.9rem;
+}
+.guide-board .board {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+}
+
+/* The Coast lights up for a moment as it opens (audit C3). */
+[data-coast-opened] {
+  animation: coast-opened 1.8s ease-out both;
+}
+@keyframes coast-opened {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}

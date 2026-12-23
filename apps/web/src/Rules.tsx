@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { settingsVsStandard, statusLabel, statusMeaning, type RulesetInfo } from './game/rules';
+import { PieceGuide } from './PieceGuide';
 import { LEARN_OFFER, LEARN_PATH, RULES_DOC_URL, rulesPath } from './links';
 
 /** What every 2-player game shares; the ruleset's own settings follow. */
@@ -7,7 +8,8 @@ export const HOW_TO_PLAY = [
   'Pick one of your pieces, then a marked square to move it.',
   'The side whose King cannot escape check loses.',
   'The Coast starts closed; the status panel says when it opens.',
-  "Each pawn's ring shows the color of the file it started on; the full rules say which colored squares keep it safe.",
+  "Each pawn's ring is the color of the file it started on. Where the rules give pawns a safe square, picking the pawn up outlines it, and a shield marks a pawn that cannot be captured.",
+  'Tap a piece that cannot move and the panel says why.',
   'Undo takes back one move; Show legal moves and Show danger help you look ahead.',
 ];
 
@@ -124,6 +126,7 @@ export function RulesScreen({
             <li key={line}>{line}</li>
           ))}
         </ul>
+        {learn && <PieceGuide ruleset={{ ...ruleset, players: ruleset.players ?? 2 }} />}
         {!ruleset.defaultFor && (
           <>
             <h3>How it differs from Standard</h3>

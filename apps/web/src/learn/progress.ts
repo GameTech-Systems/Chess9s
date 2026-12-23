@@ -1,8 +1,9 @@
-// Which lessons were finished, kept in this browser's local storage (S106). Nothing leaves the
+// Which lessons and puzzles were finished, kept in this browser's local storage (S106). Nothing leaves the
 // device. Anything in storage that is not this record is ignored, and a refusal by the browser
 // (private window, blocked or full storage) is not an error: the lessons work without it.
 import type { Store } from '../game/guest';
 import { LESSONS } from './lessons';
+import { PUZZLES } from './puzzles';
 
 export interface Progress {
   /** The ids of the finished lessons, in the order they were finished. */
@@ -11,13 +12,19 @@ export interface Progress {
 
 export const EMPTY: Progress = { done: [] };
 
-const KEY = 'chess9s.learn';
+/** What progress is kept for: its storage key, and the ids it knows. */
+export interface Course {
+  key: string;
+  ids: readonly string[];
+}
 
-const known = (id: unknown): id is string => LESSONS.some((l) => l.id === id);
+export const LESSON_COURSE: Course = { key: 'chess9s.learn', ids: LESSONS.map((l) => l.id) };
+export const PUZZLE_COURSE: Course = { key: 'chess9s.puzzles', ids: PUZZLES.map((p) => p.id) };
 
-export function loadProgress(store: Store | null): Progress {
+export function loadProgress(store: Store | null, { key, ids }: Course = LESSON_COURSE): Progress {
+  const known = (id: unknown): id is string => ids.includes(id as string);
   try {
-    const raw = store?.getItem(KEY);
+    const raw = store?.getItem(key);
     if (!raw) return EMPTY;
     const saved = JSON.parse(raw) as { v?: unknown; done?: unknown };
     if (saved.v !== 1 || !Array.isArray(saved.done)) return EMPTY;
@@ -27,9 +34,13 @@ export function loadProgress(store: Store | null): Progress {
   }
 }
 
-export function saveProgress(store: Store | null, progress: Progress): void {
+export function saveProgress(
+  store: Store | null,
+  progress: Progress,
+  { key }: Course = LESSON_COURSE,
+): void {
   try {
-    store?.setItem(KEY, JSON.stringify({ v: 1, done: progress.done }));
+    store?.setItem(key, JSON.stringify({ v: 1, done: progress.done }));
   } catch {
     // Storage is refused: the lessons still work, they just do not remember.
   }
@@ -42,7 +53,7 @@ export const markDone = (progress: Progress, id: string): Progress =>
  * The lesson to open: the first one not finished (a skipped one is offered again), or the first
  * when every lesson is finished.
  */
-export function nextLesson(progress: Progress): number {
-  const at = LESSONS.findIndex((l) => !progress.done.includes(l.id));
+export function nextLesson(progress: Progress, { ids }: Course = LESSON_COURSE): number {
+  const at = ids.findIndex((id) => !progress.done.includes(id));
   return at === -1 ? 0 : at;
 }

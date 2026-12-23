@@ -1,4 +1,4 @@
-export type Sound = 'knock' | 'chime';
+export type Sound = 'knock' | 'chime' | 'coast';
 
 /** Elapsed time as `m:ss`, or `h:mm:ss` from one hour. */
 export function formatElapsed(ms: number): string {
@@ -14,11 +14,39 @@ export function formatLeft(ms: number): string {
   return formatElapsed(Math.ceil(Math.max(0, ms) / 1000) * 1000);
 }
 
-/** Sounds for a change in the move count: a knock, then a chime if someone is still to move. */
-export function soundsFor(before: number, after: number, over: boolean): Sound[] {
+/**
+ * Sounds for a change in the move count: a knock, then a chime if someone is still to move. The
+ * move that opens the Coast has a sound of its own in place of the chime.
+ */
+export function soundsFor(before: number, after: number, over: boolean, opened = false): Sound[] {
   if (after <= before) return [];
+  if (opened) return ['knock', 'coast'];
   return over ? ['knock'] : ['knock', 'chime'];
 }
+
+interface Tone {
+  type: OscillatorType;
+  from: number;
+  /** Glide to this pitch. */
+  to?: number;
+  /** Seconds after the sound begins. */
+  start: number;
+  len: number;
+  volume: number;
+}
+
+const TONES: Record<Sound, Tone[]> = {
+  knock: [{ type: 'triangle', from: 160, to: 70, start: 0, len: 0.12, volume: 0.5 }],
+  chime: [{ type: 'sine', from: 880, start: 0, len: 0.4, volume: 0.18 }],
+  // Three rising notes (a D major chord), each ringing into the next.
+  coast: [294, 370, 587].map((from, i) => ({
+    type: 'sine',
+    from,
+    start: i * 0.14,
+    len: 0.9,
+    volume: 0.2,
+  })),
+};
 
 /**
  * Plays a sound made in the browser with Web Audio (no audio files, so nothing to license).
@@ -33,19 +61,20 @@ export function play(sounds: Sound[]): void {
     void ctx.resume();
     let at = ctx.currentTime;
     for (const sound of sounds) {
-      const knock = sound === 'knock';
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = knock ? 'triangle' : 'sine';
-      osc.frequency.setValueAtTime(knock ? 160 : 880, at);
-      if (knock) osc.frequency.exponentialRampToValueAtTime(70, at + 0.08);
-      const len = knock ? 0.12 : 0.4;
-      gain.gain.setValueAtTime(knock ? 0.5 : 0.18, at);
-      gain.gain.exponentialRampToValueAtTime(0.001, at + len);
-      osc.connect(gain).connect(ctx.destination);
-      osc.start(at);
-      osc.stop(at + len);
-      at += knock ? 0.15 : 0;
+      for (const { type, from, to, start, len, volume } of TONES[sound]) {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        const t = at + start;
+        osc.type = type;
+        osc.frequency.setValueAtTime(from, t);
+        if (to) osc.frequency.exponentialRampToValueAtTime(to, t + 0.08);
+        gain.gain.setValueAtTime(volume, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + len);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + len);
+      }
+      at += sound === 'knock' ? 0.15 : 0;
     }
   } catch {
     // Sound is a nicety; never break play.

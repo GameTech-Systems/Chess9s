@@ -34,6 +34,12 @@ export interface Highlights {
   danger?: string[];
   /** 3-player play aid: Kings a Dragon piece attacks without check (the Dragon may capture them). */
   exposed?: string[];
+  /** The squares where the picked-up pawn could not be captured (its safe zone). */
+  safe?: string[];
+  /** Squares of the pawns standing where they cannot be captured. */
+  sheltered?: string[];
+  /** The Coast has just opened: its squares are lit for a moment. */
+  coastOpened?: boolean;
   /** Squares of the pieces that have a legal move. */
   movable: string[];
 }
@@ -175,14 +181,11 @@ export function markInk(fill: string): string {
   return toHex(contrast(light) >= contrast(dark) ? light : dark);
 }
 
-/** The name the rules give the E-file pawns (docs/RULES.md, `queen.pawnSwap`). */
-const CENTER_PAWN = 'Green';
-
 /**
  * A pawn's identifying color, drawn as a ring on its token so a player can see which colored
  * square is its safe zone. It is the color of its own side's colored square in the file it
- * started on (B2 red for light's B pawn, B8 pink for dark's), green for the E-file pawns (the
- * Center's color), and none for the I-file pawns, which have no color. `home` is the square the
+ * started on (B2 red for light's B pawn, B8 pink for dark's), and none for the E- and I-file
+ * pawns, which have no safe zone: a ring would send a player looking for one. `home` is the square the
  * pawn started on: a pawn that captures onto another file keeps its color. Display only.
  */
 export function pawnColor(
@@ -195,10 +198,7 @@ export function pawnColor(
   const own = board.squares.find(
     (sq) => sq.at[0] === file && sq.side === side && sq.types.includes('safe-zone'),
   );
-  if (own?.color) return { name: own.label ?? own.at, color: own.color };
-  const center = board.squares.find((sq) => sq.at[0] === file && sq.types.includes('center'));
-  if (center?.color) return { name: CENTER_PAWN, color: center.color };
-  return undefined;
+  return own?.color ? { name: own.label ?? own.at, color: own.color } : undefined;
 }
 
 export interface Point {

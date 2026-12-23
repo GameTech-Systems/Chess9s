@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { playMove, resign, timeLeft } from '@chess9s/engine';
-import { clearGuest, loadGuest, saveGuest, type Store } from './guest';
+import { clearGuest, loadGuest, saveGuest, unfinishedGames, type Store } from './guest';
 import { fromGame, isPaused, newModel, playFor, startTimed, tick } from './session';
 import { controlById } from './timeControls';
 import { createRules, listRulesets, ruleset } from './rules';
@@ -199,5 +199,57 @@ describe('a guest game with a clock (S65)', () => {
     expect(back.game.resignations).toEqual([{ side: 'dark', after: 0, timeout: true }]);
     expect(back.game.seats.dark).toBe('out');
     expect(back.timed!.clock.out).toEqual(['dark']);
+  });
+});
+
+describe('one game kept for each ruleset', () => {
+  const infos = listRulesets().filter((r) => r.playable);
+  const easy = infos.find((r) => r.id === 'easy-2p')!;
+  const gameOn = (info: typeof easy, plies: number) => {
+    let { game } = newModel(createRules(info.id), info);
+    for (let i = 0; i < plies; i++) game = playMove(game, game.legal[0]!);
+    return game;
+  };
+
+  it('keeps the first game when another ruleset is played, and both come back', () => {
+    const store = memory();
+    const first = gameOn(ruleset, 4);
+    saveGuest(store, { game: first, mode: 'computer', level: 'Easy' });
+    saveGuest(store, { game: gameOn(easy, 0), mode: 'hot-seat' });
+    saveGuest(store, { game: gameOn(easy, 2), mode: 'hot-seat' });
+    expect(loadGuest(store, createRules(), ruleset)!.game.moves).toHaveLength(4);
+    expect(loadGuest(store, createRules('easy-2p'), easy)!.game.moves).toHaveLength(2);
+    // Back on the first: the last opened comes first, and neither is kept twice.
+    saveGuest(store, { game: first, mode: 'computer', level: 'Easy' });
+    expect(unfinishedGames(store, infos).map((u) => [u.ruleset.id, u.moves, u.mode])).toEqual([
+      [ruleset.id, 4, 'computer'],
+      ['easy-2p', 2, 'hot-seat'],
+    ]);
+    expect(store.data.size).toBe(2);
+  });
+
+  it('does not offer a game with no moves, a finished one or one of another version', () => {
+    const store = memory();
+    saveGuest(store, { game: gameOn(ruleset, 0), mode: 'hot-seat' });
+    expect(unfinishedGames(store, infos)).toEqual([]);
+    saveGuest(store, { game: gameOn(ruleset, 2), mode: 'hot-seat' });
+    expect(unfinishedGames(store, infos)).toHaveLength(1);
+    expect(unfinishedGames(store, [{ ...ruleset, version: '0.0.1' }])).toEqual([]);
+    const ended = {
+      ...gameOn(ruleset, 2),
+      result: { status: 'draw', reason: 'agreement' } as const,
+    };
+    saveGuest(store, { game: ended, mode: 'hot-seat' });
+    expect(unfinishedGames(store, infos)).toEqual([]);
+    expect(unfinishedGames(null, infos)).toEqual([]);
+  });
+
+  it('clears one ruleset and leaves the other', () => {
+    const store = memory();
+    saveGuest(store, { game: gameOn(ruleset, 2), mode: 'hot-seat' });
+    saveGuest(store, { game: gameOn(easy, 2), mode: 'hot-seat' });
+    clearGuest(store, ruleset.id);
+    expect(loadGuest(store, createRules(), ruleset)).toBeNull();
+    expect(loadGuest(store, createRules('easy-2p'), easy)).not.toBeNull();
   });
 });

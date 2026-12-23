@@ -31,6 +31,11 @@ import {
 } from './game/bots';
 import { clearGuest, loadGuest, saveGuest, type Mode, type Store } from './game/guest';
 import { openRecord, saveRecordFile, type Opened } from './game/record';
+import { gameStates } from './game/review';
+import { opponentLine } from './game/opponent';
+import { useCoastMoment } from './coastMoment';
+import { usePieceStyle } from './pieceStyle';
+import { GameReview } from './GameReview';
 import { Board } from './board/Board';
 import { LiveRegion, useAnnouncer } from './Announcer';
 import { boardData, pieceLetters } from './board/data';
@@ -73,6 +78,7 @@ import {
   toggleDanger,
   toggleMoves,
   undo,
+  whyNot,
   type Model,
 } from './game/session';
 
@@ -87,9 +93,9 @@ const VIEWS: { id: View; label: string; players: 2 | 3 }[] = [
 
 const pretty = (id: string) => id.replace(/-/g, ' ');
 
-/** "Computer levels: Random plays any legal move; Easy looks one move ahead; …". */
+/** "Computer levels: Random plays any legal move; Easy looks one move ahead: its own; …". */
 const levelHelp = `Computer levels: ${LEVELS.map((l) => `${l} ${l === 'Random' ? 'plays ' : ''}${LEVEL_HELP[l]}`).join('; ')}.`;
-/** The same for a 3-player seat: Simple plays random moves, Medium the best move it sees, Hard searches. */
+/** The same for a 3-player seat. */
 const levelHelp3p = `Computer levels: ${LEVELS_3P.map((l) => `${LEVEL_LABEL_3P[l]} ${LEVEL_HELP_3P[l]}`).join('; ')}.`;
 const title = (id: string) => id.charAt(0).toUpperCase() + id.slice(1);
 
@@ -133,6 +139,14 @@ function browserStore(): Store | null {
   }
 }
 
+/** A game New game put aside, and the choices it was played with. */
+interface Aside {
+  model: Model;
+  mode: Mode;
+  side: string;
+  view: View;
+}
+
 /** Pause before the computer moves, so the player sees their own move land. */
 const BOT_DELAY_MS = 500;
 
@@ -148,9 +162,18 @@ export function Game({
   onPlayOnline,
   onJoinRoom,
   onBusy,
+  onOpponent,
+  start,
   store = browserStore(),
 }: {
   initial?: Model;
+  /**
+   * How the home page's button asked to play. A game in progress played that way is picked up; one
+   * played the other way steps aside for a new game, and can be brought back.
+   */
+  start?: Mode | undefined;
+  /** Told who the game is against whenever that changes: the page's subtitle. */
+  onOpponent?: (line: string) => void;
   /** Whether a game is in progress (moved and not over): no update is offered while it is (D90). */
   onBusy?: (busy: boolean) => void;
   /** Where guest play is kept; the browser's localStorage by default. */
@@ -173,10 +196,20 @@ export function Game({
     // Read once, when the screen opens.
     [],
   );
-  const [model, setModel] = useState(
-    () => initial ?? (saved ? fromGame(saved.game, saved.timed ?? null) : newModel(rules, ruleset)),
+  const savedModel = useMemo(
+    () => (saved ? fromGame(saved.game, saved.timed ?? null) : null),
+    [saved],
   );
-  const [mode, setMode] = useState<Mode>(saved?.mode ?? 'hot-seat');
+  // Asked for a new way to play: a finished game, or one played the other way, is not picked up.
+  const fresh =
+    start !== undefined &&
+    saved !== null &&
+    (saved.game.result.status !== 'ongoing' ||
+      (saved.mode !== start && gameInProgress(saved.game)));
+  const [model, setModel] = useState(
+    () => initial ?? ((!fresh && savedModel) || newModel(rules, ruleset)),
+  );
+  const [mode, setMode] = useState<Mode>(start ?? saved?.mode ?? 'hot-seat');
   // 3-player games: the computer plays the seats in `bots` (S58), each at its level (S62).
   const [bots, setBots] = useState<string[]>(saved?.bots ?? []);
   const [levels, setLevels] = useState<Record<string, Level>>(saved?.levels ?? {});
@@ -190,11 +223,21 @@ export function Game({
   // 3-player games turn the board to the side to move (each seat's view, D34); 2-player games
   // start on Light's view, or the person's side against the computer.
   const [view, setView] = useState<View>(
-    three ? 'follow' : saved?.mode === 'computer' ? (side as View) : 'light',
+    three ? 'follow' : mode === 'computer' ? (side as View) : 'light',
   );
   // When the computer has the first move of a new game, it waits for Start, so the person can
   // still pick the time control and the other settings.
   const [startPressed, setStarted] = useState(false);
+  // The game New game put aside, until the new one's first move.
+  const [aside, setAside] = useState<Aside | null>(() =>
+    fresh && savedModel && saved && gameInProgress(saved.game)
+      ? { model: savedModel, mode: saved.mode, side, view }
+      : null,
+  );
+  // Why the piece just tapped cannot move.
+  const [why, setWhy] = useState<string | null>(null);
+  // Looking back through the game: the number of moves shown, or null while playing.
+  const [reviewing, setReviewing] = useState<number | null>(null);
   const { game, promoting, choosing } = model;
   const over = game.result.status !== 'ongoing';
   const card = three ? resultCard(game) : null;
@@ -268,18 +311,24 @@ export function Game({
   }, [inProgress]);
   useEffect(() => () => onBusy?.(false), []);
   // Keep the game in the browser, with its clock: it comes back paused.
+  // A game put aside stays the one kept until the new one has a move, so a reload cannot lose it.
+  const waiting = aside !== null && game.moves.length === 0 && gameInProgress(aside.model.game);
+  // A game record only looked at does not replace the game kept for its ruleset.
+  const looking = initial !== undefined && game === initial.game;
+  const hold = waiting || looking;
   const kept = { game, mode, bots, levels, ...(!three && { side, level }) };
-  const latest = useRef({ ...kept, timed });
-  latest.current = { ...kept, timed };
+  const latest = useRef({ ...kept, timed, hold });
+  latest.current = { ...kept, timed, hold };
   useEffect(() => {
-    if (store) saveGuest(store, { ...kept, ...(timed && { timed }) });
+    if (store && !hold) saveGuest(store, { ...kept, ...(timed && { timed }) });
     // A resignation is not a move, so the game itself is the sign that something changed.
-  }, [game, mode, bots, levels, side, level, timed]);
+  }, [game, mode, bots, levels, side, level, timed, hold]);
   // Leaving the page keeps the time the running seat has used.
   useEffect(() => {
     if (!store || typeof window === 'undefined') return;
     const keep = () => {
-      const { timed: t, ...rest } = latest.current;
+      const { timed: t, hold: held, ...rest } = latest.current;
+      if (held) return;
       saveGuest(store, { ...rest, ...(t && { timed: t }) });
     };
     const hidden = () => document.visibilityState === 'hidden' && keep();
@@ -326,15 +375,29 @@ export function Game({
     } else setRecordProblem(opened.problem);
   };
   const restart = () => {
-    if (store) clearGuest(store);
+    // The old game can be brought back until the new one's first move.
+    setAside(begun ? { model: pauseTimed(model), mode, side, view } : null);
+    if (store && !inProgress) clearGuest(store, ruleset.id);
     announcer.newGame();
     // The time control chosen stays for the next game; its clock starts now.
-    const fresh = newModel(rules, ruleset);
-    setModel(timed ? startTimed(fresh, timed.control, timed.showOnly) : fresh);
+    const next = newModel(rules, ruleset);
+    setModel(timed ? startTimed(next, timed.control, timed.showOnly) : next);
+    setReviewing(null);
     setStarted(false);
     // A rematch against the computer: the person takes the other side.
     if (botSide !== undefined) pickSide(botSide);
   };
+  const bringBack = () => {
+    if (!aside) return;
+    setModel(aside.model);
+    setMode(aside.mode);
+    setSide(aside.side);
+    setView(aside.view);
+    setAside(null);
+  };
+  useEffect(() => {
+    if (game.moves.length > 0) setAside(null);
+  }, [game.moves.length]);
   // Undo takes back the computer's reply too, so it is the player's turn again.
   const undoMove = () =>
     setModel((m) => {
@@ -344,11 +407,13 @@ export function Game({
     });
   // A pending resignation lapses when the game moves on (a move, an undo, a new game).
   useEffect(() => setResigning(null), [game]);
+  useEffect(() => setWhy(null), [game]);
+  const { opened: coastOpened, lit } = useCoastMoment(game);
   // Sound on each new move.
   useEffect(() => {
     const before = moveCount.current;
     moveCount.current = game.moves.length;
-    if (sound) play(soundsFor(before, game.moves.length, over));
+    if (sound) play(soundsFor(before, game.moves.length, over, coastOpened()));
   }, [game.moves.length]);
   // Elapsed time since the game began; it stops at the end and restarts with a new game.
   useEffect(() => {
@@ -386,13 +451,117 @@ export function Game({
     list.current?.scrollTo({ top: list.current.scrollHeight });
   }, [game.moves.length]);
 
-  const marks = highlights(model);
+  const states = useMemo(
+    () => (reviewing === null ? null : gameStates(game)),
+    [reviewing === null, game],
+  );
+  // A move, an undo or a new game goes back to the board in play.
+  useEffect(() => setReviewing(null), [game]);
+  const shown = reviewing === null ? undefined : states?.[reviewing];
+  const marks = shown
+    ? { ...highlights(fromGame(shown)), movable: [] }
+    : { ...highlights(model), coastOpened: lit };
+  const line = opponentLine({
+    players: rules.players,
+    mode,
+    level,
+    bots: game.order
+      .filter((s) => bots.includes(s))
+      .map((s) => ({ seat: s, level: levelOf(game, levels, s) })),
+  });
+  useEffect(() => onOpponent?.(line), [line]);
+  const { style, setStyle } = usePieceStyle();
+  // The rest of the panel is folded away while a game is on, and unfolds when it ends.
+  const [more, setMore] = useState(over);
+  useEffect(() => setMore(over), [over]);
   const announcer = useAnnouncer({
     game,
     selected: model.selected,
     reach: model.showMoves ? marks.targets.length : null,
     me: !three && mode === 'computer' ? side : undefined,
   });
+
+  // Who plays: asked before the game begins, and under More once it has.
+  const opponents = (
+    <>
+      {!three && (
+        <div className="segmented" role="group" aria-label="Opponent">
+          {(['hot-seat', 'computer'] as const).map((id) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={mode === id}
+              onClick={() => {
+                setMode(id);
+                if (id === 'computer' && view !== 'follow') setView(side as View);
+              }}
+            >
+              {id === 'computer' ? 'Computer' : 'Two players'}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {!three && mode === 'computer' && (
+        <>
+          {!begun && (
+            <Labeled label="Play as">
+              {game.order.map((s) => (
+                <button key={s} type="button" aria-pressed={side === s} onClick={() => pickSide(s)}>
+                  {title(s)}
+                </button>
+              ))}
+            </Labeled>
+          )}
+          <Labeled label="Computer level">
+            {LEVELS.map((l) => (
+              <button key={l} type="button" aria-pressed={level === l} onClick={() => setLevel(l)}>
+                {l}
+              </button>
+            ))}
+          </Labeled>
+          <p className="facts small">{levelHelp}</p>
+          {hardNote && <p className="facts small">{HARD_REDUCED_NOTE}</p>}
+        </>
+      )}
+
+      {three && (
+        <>
+          <p className="facts small">{levelHelp3p}</p>
+          {hardNote && <p className="facts small">{HARD_REDUCED_NOTE}</p>}
+          <Labeled label="Computer plays as">
+            {game.order.map((side) => (
+              <button
+                key={side}
+                type="button"
+                aria-pressed={bots.includes(side)}
+                disabled={!canToggleBot(bots, side)}
+                onClick={() => setBots((b) => toggleBot(b, side))}
+              >
+                {title(side)}
+              </button>
+            ))}
+          </Labeled>
+          {game.order
+            .filter((side) => bots.includes(side))
+            .map((side) => (
+              <Labeled key={side} label={`${title(side)} computer level`}>
+                {LEVELS_3P.map((level) => (
+                  <button
+                    key={level}
+                    type="button"
+                    aria-pressed={levelOf(game, levels, side) === level}
+                    onClick={() => setLevels((l) => ({ ...l, [side]: level }))}
+                  >
+                    {LEVEL_LABEL_3P[level]}
+                  </button>
+                ))}
+              </Labeled>
+            ))}
+        </>
+      )}
+    </>
+  );
 
   return (
     <div className="table">
@@ -403,9 +572,15 @@ export function Game({
           pieceLetters={pieceLetters}
           seat={seat}
           players={rules.players}
-          position={game.position}
+          position={(shown ?? game).position}
           highlights={marks}
-          onSquareClick={(at) => !botTurn && setModel((m) => click(m, at))}
+          onSquareClick={(at) => {
+            if (botTurn || shown) return;
+            const reason = whyNot(model, at);
+            setWhy(reason);
+            if (reason) announcer.say(reason);
+            setModel((m) => click(m, at));
+          }}
           target
         />
       </div>
@@ -432,6 +607,62 @@ export function Game({
           <p className="facts notice thinking" role="status">
             {thinkingText(three ? title(game.turn) : undefined)}
           </p>
+        )}
+
+        {why && (
+          <p className="facts notice" data-why="">
+            {why}
+          </p>
+        )}
+
+        {aside && !begun && (
+          <p className="facts notice" data-aside="">
+            {gameInProgress(aside.model.game)
+              ? 'New game. Your last game is kept until the first move.'
+              : 'New game.'}{' '}
+            <button type="button" className="again" onClick={bringBack}>
+              Undo new game
+            </button>
+          </p>
+        )}
+
+        {!begun && !over && (
+          <section className="setup" aria-labelledby="setup-title">
+            <h2 id="setup-title">Who is playing?</h2>
+            {opponents}
+            <div className="timecontrol" role="group" aria-label="Time control">
+              <label>
+                Time control{' '}
+                <select
+                  aria-label="Time control"
+                  value={timed?.control.id ?? timeControls.default}
+                  onChange={(e) => {
+                    const control = controlById(e.target.value);
+                    if (control)
+                      setModel((m) => startTimed(m, control, m.timed?.showOnly ?? false));
+                  }}
+                >
+                  {hotSeatControls().map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {/* Show only needs a timed control, so it is offered only with one. */}
+              {timed && (
+                <div className="segmented">
+                  <button
+                    type="button"
+                    aria-pressed={timed.showOnly}
+                    onClick={() => setModel((m) => startTimed(m, timed.control, !timed.showOnly))}
+                  >
+                    Show only
+                  </button>
+                </div>
+              )}
+            </div>
+          </section>
         )}
 
         <button type="button" className="guide" onClick={() => setShowRules(true)}>
@@ -564,47 +795,10 @@ export function Game({
           </p>
         )}
 
-        {!begun && !over ? (
-          <>
-            <div className="timecontrol" role="group" aria-label="Time control">
-              <label>
-                Time control{' '}
-                <select
-                  aria-label="Time control"
-                  value={timed?.control.id ?? timeControls.default}
-                  onChange={(e) => {
-                    const control = controlById(e.target.value);
-                    if (control)
-                      setModel((m) => startTimed(m, control, m.timed?.showOnly ?? false));
-                  }}
-                >
-                  {hotSeatControls().map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              {/* Show only needs a timed control, so it is offered only with one. */}
-              {timed && (
-                <div className="segmented">
-                  <button
-                    type="button"
-                    aria-pressed={timed.showOnly}
-                    onClick={() => setModel((m) => startTimed(m, timed.control, !timed.showOnly))}
-                  >
-                    Show only
-                  </button>
-                </div>
-              )}
-            </div>
-          </>
-        ) : (
-          timed && (
-            <p className="facts">
-              Time control: <strong>{controlText(timed)}</strong>
-            </p>
-          )
+        {begun && timed && (
+          <p className="facts">
+            Time control: <strong>{controlText(timed)}</strong>
+          </p>
         )}
         {timed && !over && (
           <div className="segmented" role="group" aria-label="Clock">
@@ -675,105 +869,39 @@ export function Game({
           </p>
         ))}
 
-        {!three && (
-          <div className="segmented" role="group" aria-label="Opponent">
-            {(['hot-seat', 'computer'] as const).map((id) => (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={mode === id}
-                onClick={() => {
-                  setMode(id);
-                  if (id === 'computer' && view !== 'follow') setView(side as View);
-                }}
-              >
-                {id === 'computer' ? 'Computer' : 'Hot-seat'}
-              </button>
-            ))}
-          </div>
-        )}
+        <div className="game-actions">
+          <button
+            type="button"
+            className="again"
+            disabled={!canUndo(model) || botTurn}
+            onClick={undoMove}
+          >
+            Undo
+          </button>
+          <button
+            type="button"
+            className="again"
+            onClick={restart}
+            data-over={over ? '' : undefined}
+          >
+            New game
+          </button>
+        </div>
 
-        {!three && mode === 'computer' && (
-          <>
-            {!begun && (
-              <Labeled label="Play as">
-                {game.order.map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    aria-pressed={side === s}
-                    onClick={() => pickSide(s)}
-                  >
-                    {title(s)}
-                  </button>
-                ))}
-              </Labeled>
-            )}
-            <Labeled label="Computer level">
-              {LEVELS.map((l) => (
-                <button
-                  key={l}
-                  type="button"
-                  aria-pressed={level === l}
-                  onClick={() => setLevel(l)}
-                >
-                  {l}
-                </button>
-              ))}
-            </Labeled>
-            <p className="facts small">{levelHelp}</p>
-            {hardNote && <p className="facts small">{HARD_REDUCED_NOTE}</p>}
-          </>
-        )}
-
-        {three && (
-          <>
-            <p className="facts small">{levelHelp3p}</p>
-            {hardNote && <p className="facts small">{HARD_REDUCED_NOTE}</p>}
-            <Labeled label="Computer plays as">
-              {game.order.map((side) => (
-                <button
-                  key={side}
-                  type="button"
-                  aria-pressed={bots.includes(side)}
-                  disabled={!canToggleBot(bots, side)}
-                  onClick={() => setBots((b) => toggleBot(b, side))}
-                >
-                  {title(side)}
-                </button>
-              ))}
-            </Labeled>
-            {game.order
-              .filter((side) => bots.includes(side))
-              .map((side) => (
-                <Labeled key={side} label={`${title(side)} computer level`}>
-                  {LEVELS_3P.map((level) => (
-                    <button
-                      key={level}
-                      type="button"
-                      aria-pressed={levelOf(game, levels, side) === level}
-                      onClick={() => setLevels((l) => ({ ...l, [side]: level }))}
-                    >
-                      {LEVEL_LABEL_3P[level]}
-                    </button>
-                  ))}
-                </Labeled>
-              ))}
-          </>
-        )}
-
-        <Labeled label="Display perspective">
-          {VIEWS.filter((v) => (three ? true : v.players === 2)).map((v) => (
-            <button
-              key={v.id}
-              type="button"
-              aria-pressed={view === v.id}
-              onClick={() => setView(v.id)}
-            >
-              {v.label}
+        {over &&
+          game.moves.length > 0 &&
+          (shown ? (
+            <GameReview
+              states={states!}
+              at={reviewing!}
+              onGo={setReviewing}
+              onClose={() => setReviewing(null)}
+            />
+          ) : (
+            <button type="button" className="again" onClick={() => setReviewing(0)}>
+              Review this game
             </button>
           ))}
-        </Labeled>
 
         <div className="segmented" role="group" aria-label="Play aids">
           <button
@@ -790,66 +918,101 @@ export function Game({
           >
             Show danger
           </button>
-          <button type="button" aria-pressed={sound} onClick={() => setSound((v) => !v)}>
-            Sound
-          </button>
-          <button type="button" disabled={!canUndo(model) || botTurn} onClick={undoMove}>
-            Undo
-          </button>
         </div>
 
-        <ol className="moves" aria-label="Moves" ref={list}>
-          {rounds(game).map((r) => (
+        <ol className="moves" aria-label="Moves" tabIndex={0} ref={list}>
+          {rounds(game).map((r, i) => (
             <li key={r.number} value={r.number}>
-              <span>{r.first}</span>
-              {r.second && <span>{r.second}</span>}
-              {r.third && <span>{r.third}</span>}
+              {[r.first, r.second, r.third].map(
+                (move, j) =>
+                  move && (
+                    <span
+                      key={j}
+                      {...(reviewing === i * game.order.length + j + 1 && { 'data-shown': '' })}
+                    >
+                      {move}
+                    </span>
+                  ),
+              )}
             </li>
           ))}
         </ol>
 
-        <button type="button" className="again" onClick={restart} data-over={over ? '' : undefined}>
-          New game
-        </button>
+        <details
+          className="more"
+          open={more}
+          onToggle={(e) => setMore((e.currentTarget as HTMLDetailsElement).open)}
+        >
+          <summary>More</summary>
+          <div className="more-body">
+            {begun && opponents}
 
-        <div className="segmented" role="group" aria-label="Game record">
-          <button type="button" disabled={game.moves.length === 0} onClick={saveRecord}>
-            Save game record
-          </button>
-          <BoardImageButton
-            disabled={game.moves.length === 0}
-            caption={{
-              headline: statusLine(game),
-              detail: detailLine(ruleset.name, game.moves.length),
-            }}
-          />
-          <button type="button" onClick={() => picker.current?.click()}>
-            Open game record
-          </button>
-          <input
-            ref={picker}
-            type="file"
-            hidden
-            aria-label="Game record file"
-            accept=".json,application/json"
-            onChange={(e) => {
-              void openFile(e.target.files?.[0]);
-              e.target.value = '';
-            }}
-          />
-        </div>
-        {recordProblem && (
-          <p className="facts" role="alert">
-            {recordProblem}
-          </p>
-        )}
+            <Labeled label="Display perspective">
+              {VIEWS.filter((v) => (three ? true : v.players === 2)).map((v) => (
+                <button
+                  key={v.id}
+                  type="button"
+                  aria-pressed={view === v.id}
+                  onClick={() => setView(v.id)}
+                >
+                  {v.label}
+                </button>
+              ))}
+            </Labeled>
 
-        {onPlayOnline && ruleset.online && (
-          <button type="button" className="again" onClick={onPlayOnline}>
-            Play online
-          </button>
-        )}
-        {onJoinRoom && <JoinByCode onJoin={onJoinRoom} />}
+            <div className="segmented" role="group" aria-label="Sound and pieces">
+              <button type="button" aria-pressed={sound} onClick={() => setSound((v) => !v)}>
+                Sound
+              </button>
+              <button
+                type="button"
+                aria-pressed={style === 'letters'}
+                onClick={() => setStyle(style === 'letters' ? 'pictures' : 'letters')}
+              >
+                Letters on pieces
+              </button>
+            </div>
+
+            <div className="segmented" role="group" aria-label="Game record">
+              <button type="button" disabled={game.moves.length === 0} onClick={saveRecord}>
+                Save game record
+              </button>
+              <BoardImageButton
+                disabled={game.moves.length === 0}
+                caption={{
+                  headline: statusLine(game),
+                  detail: detailLine(ruleset.name, game.moves.length),
+                }}
+              />
+              <button type="button" onClick={() => picker.current?.click()}>
+                Open game record
+              </button>
+              <input
+                ref={picker}
+                type="file"
+                hidden
+                aria-label="Game record file"
+                accept=".json,application/json"
+                onChange={(e) => {
+                  void openFile(e.target.files?.[0]);
+                  e.target.value = '';
+                }}
+              />
+            </div>
+            {recordProblem && (
+              <p className="facts" role="alert">
+                {recordProblem}
+              </p>
+            )}
+
+            {onPlayOnline && ruleset.online && (
+              <button type="button" className="again" onClick={onPlayOnline}>
+                Play online
+              </button>
+            )}
+            {onJoinRoom && <JoinByCode onJoin={onJoinRoom} />}
+          </div>
+        </details>
 
         <button type="button" className="again" onClick={onChangeRuleset}>
           Change ruleset

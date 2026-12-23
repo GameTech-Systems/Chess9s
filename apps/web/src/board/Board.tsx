@@ -13,6 +13,8 @@ import {
   viewRotation,
   type Highlights,
 } from './view';
+import { usePieceStyle } from '../pieceStyle';
+import { hasPicture, PiecePicture } from './pieceArt';
 import { ARROW_KEYS, arrowTarget, rovingSquare, type ArrowKey } from './nav';
 
 // Setup key for pieces that belong to no side (engine's NEUTRAL; importing it would pull Ajv into the bundle).
@@ -36,7 +38,7 @@ const TING_YANG_TURN = 90;
 const BOARD = CELL * SIZE;
 const TOTAL = BOARD + MARGIN * 2;
 
-/** Placeholder token colors per side. No art: plain discs with the piece's letter. */
+/** Token colors per side: a disc with the piece's picture, or its letter. */
 const TOKENS: Record<string, { fill: string; stroke: string; ink: string }> = {
   light: { fill: '#f5efe0', stroke: '#1d1b18', ink: '#1d1b18' },
   dark: { fill: '#23232b', stroke: '#e9e1c9', ink: '#f2ecd8' },
@@ -92,6 +94,7 @@ export function Board({
   target = false,
 }: BoardProps) {
   const uid = useId();
+  const { style } = usePieceStyle();
   const svg = useRef<SVGSVGElement>(null);
   // The square keyboard focus last stood on: the board is one tab stop, which rests there (S108).
   const [focused, setFocused] = useState<string | null>(null);
@@ -127,6 +130,8 @@ export function Board({
     return ring ? `${ring.name.toLowerCase()} ${name}` : name;
   };
   const bySquare = new Map(placed.map((p) => [p.at, p]));
+  const sheltered = new Set(highlights.sheltered);
+  const safe = new Set(highlights.safe);
   const targetAt = new Map(highlights.targets.map((t) => [t.at, t]));
   const movable = new Set(highlights.movable);
   const stop = rovingSquare(
@@ -244,6 +249,20 @@ export function Board({
           />
         ))}
       </g>
+      {highlights.coastOpened && (
+        <g data-coast-opened="" fill="#fff" pointerEvents="none">
+          {coastCells.map((p) => (
+            <rect
+              key={`${p.x},${p.y}`}
+              x={p.x - CELL / 2}
+              y={p.y - CELL / 2}
+              width={CELL}
+              height={CELL}
+              fillOpacity="0.45"
+            />
+          ))}
+        </g>
+      )}
       <rect
         x={MARGIN}
         y={MARGIN}
@@ -388,18 +407,23 @@ export function Board({
                 strokeWidth="1.5"
               />
             )}
-            <text
-              textAnchor="middle"
-              dominantBaseline="central"
-              y="2"
-              fontSize={letter.length > 1 ? 28 : 36}
-              fontWeight="600"
-              fill={tone.ink}
-              {...(p.stone && { fillOpacity: 0.45 })}
-              fontFamily="Georgia, 'Times New Roman', serif"
-            >
-              {letter}
-            </text>
+            {style === 'pictures' && hasPicture(id) ? (
+              <PiecePicture id={id} side={side} ink={tone.ink} ringed={!!ring} stone={!!p.stone} />
+            ) : (
+              <text
+                textAnchor="middle"
+                dominantBaseline="central"
+                y="2"
+                fontSize={letter.length > 1 ? 28 : 36}
+                fontWeight="600"
+                fill={tone.ink}
+                {...(p.stone && { fillOpacity: 0.45 })}
+                fontFamily="Georgia, 'Times New Roman', serif"
+              >
+                {letter}
+              </text>
+            )}
+            {sheltered.has(at) && <Shield x={25} y={-27} size={13} />}
           </g>
         );
       })}
@@ -409,9 +433,14 @@ export function Board({
           {squares.map(({ at }) => {
             const { x, y } = centerOf(at);
             const piece = bySquare.get(at);
-            const base = piece
+            const occupied = piece
               ? `${at}, ${nameOf(piece)}, ${piece.stone ? 'stone' : piece.side}`
               : at;
+            const base = sheltered.has(at)
+              ? `${occupied}, cannot be captured`
+              : safe.has(at)
+                ? `${occupied}, safe square`
+                : occupied;
             const note =
               highlights.selected === at ? 'selected' : offer(targetAt.get(at), movable.has(at));
             const name = note ? `${base}, ${note}` : base;
@@ -445,13 +474,28 @@ export function Board({
   );
 }
 
+/** A small shield: a pawn that cannot be captured, or the square where one would be. */
+function Shield({ x, y, size }: { x: number; y: number; size: number }) {
+  return (
+    <path
+      data-shield=""
+      transform={`translate(${x} ${y}) scale(${size / 10})`}
+      d="M0-10l9 3v6c0 6-4 9-9 11-5-2-9-5-9-11v-6z"
+      fill="#fff"
+      stroke="#14161c"
+      strokeWidth="2.5"
+      strokeLinejoin="round"
+    />
+  );
+}
+
 /** Half the width of the vacated X, in squares; its tips (x1.41) pass the token's edge (R 38.5). */
 const VACATED_ARM = 0.38;
 
 const MARK = {
   last: '#e0b84c',
   selected: '#f4d675',
-  target: '#e0b84c',
+  target: '#fff8e1',
   capture: '#e0574b',
   check: '#e0574b',
   danger: '#e08a3c',
@@ -475,6 +519,31 @@ function Marks({
   };
   return (
     <g pointerEvents="none">
+      {highlights.safe?.map((at) => (
+        <g key={`safe-${at}`} data-safe={at}>
+          <rect
+            {...box(at)}
+            x={box(at).x + 4}
+            y={box(at).y + 4}
+            width={CELL - 8}
+            height={CELL - 8}
+            fill="none"
+            stroke="#14161c"
+            strokeWidth="8"
+          />
+          <rect
+            {...box(at)}
+            x={box(at).x + 4}
+            y={box(at).y + 4}
+            width={CELL - 8}
+            height={CELL - 8}
+            fill="none"
+            stroke="#fff"
+            strokeWidth="4"
+          />
+          <Shield x={centerOf(at).x + 31} y={centerOf(at).y - 30} size={13} />
+        </g>
+      ))}
       {highlights.lastMove?.map((at) => (
         <rect
           key={`last-${at}`}
@@ -578,12 +647,10 @@ function Marks({
             data-target={at}
             cx={x}
             cy={y}
-            r="15"
+            r="14"
             fill={MARK.target}
-            fillOpacity="0.9"
             stroke="#14161c"
-            strokeOpacity="0.5"
-            strokeWidth="2"
+            strokeWidth="6"
           />
         );
       })}

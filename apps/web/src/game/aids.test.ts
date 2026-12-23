@@ -21,6 +21,10 @@ describe('soundsFor', () => {
   it('only knocks when the game has ended', () => {
     expect(soundsFor(5, 6, true)).toEqual(['knock']);
   });
+  it('gives the move that opens the Coast a sound of its own', () => {
+    expect(soundsFor(3, 4, false, true)).toEqual(['knock', 'coast']);
+    expect(soundsFor(4, 3, false, true)).toEqual([]);
+  });
   it('is silent when no move was added (new game, undo)', () => {
     expect(soundsFor(3, 3, false)).toEqual([]);
     expect(soundsFor(3, 2, false)).toEqual([]);

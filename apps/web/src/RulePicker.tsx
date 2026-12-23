@@ -1,12 +1,15 @@
 import { useState } from 'react';
+import { opponentLine } from './game/opponent';
+import type { Mode, Unfinished } from './game/guest';
 import {
+  DEFAULT_RULESET_ID,
   HOME_PRESETS,
   listRulesets,
   statusLabel,
   statusMeaning,
   type RulesetInfo,
 } from './game/rules';
-import { LEARN_OFFER, rulesPath } from './links';
+import { LEARN_OFFER, PUZZLES_PATH, rulesPath } from './links';
 import { JoinByCode } from './JoinByCode';
 import { Board } from './board/Board';
 import { boardData, pieceLetters } from './board/data';
@@ -116,6 +119,7 @@ export function RulePicker({
   onJoinRoom,
   linkTo,
   learnHref,
+  unfinished = [],
   customs = [],
   onBuild,
   onEdit,
@@ -125,7 +129,10 @@ export function RulePicker({
   players?: 2 | 3;
   /** The player count was changed. */
   onPlayers?: (players: 2 | 3) => void;
-  onPick: (ruleset: RulesetInfo) => void;
+  /** Play a ruleset; `how` when the button said who against. */
+  onPick: (ruleset: RulesetInfo, how?: Mode) => void;
+  /** The games in progress kept in this browser, the last opened first. */
+  unfinished?: Unfinished<RulesetInfo>[];
   /** Make an online room for a ruleset (S53). */
   onPlayOnline?: (ruleset: RulesetInfo) => void;
   /** Go to the room with this code. */
@@ -144,6 +151,8 @@ export function RulePicker({
   const [players, setPlayers] = useState<2 | 3>(initialPlayers);
   const [deleting, setDeleting] = useState<string | null>(null);
   const [showOwn, setShowOwn] = useState(false);
+  const [withFriend, setWithFriend] = useState(false);
+  const standard = listRulesets().find((r) => r.id === DEFAULT_RULESET_ID)!;
   const choose = (n: 2 | 3) => {
     setPlayers(n);
     onPlayers?.(n);
@@ -240,14 +249,80 @@ export function RulePicker({
 
   return (
     <section className="picker home" aria-labelledby="picker-title">
-      <CoastPieces />
+      {unfinished.length > 0 && (
+        <section className="continue" aria-labelledby="continue-title">
+          <h2 id="continue-title">Continue your game</h2>
+          <ul>
+            {unfinished.map((u) => (
+              <li key={u.ruleset.id}>
+                <span>
+                  <strong>{u.ruleset.name}</strong>
+                  <br />
+                  {opponentLine({
+                    players: u.ruleset.players,
+                    mode: u.mode,
+                    bots: u.bots.map((seat) => ({ seat })),
+                  })}{' '}
+                  · {u.moves} {u.moves === 1 ? 'move' : 'moves'}
+                </span>
+                <button
+                  type="button"
+                  className="again"
+                  aria-label={`Continue ${u.ruleset.name}`}
+                  onClick={() => onPick(u.ruleset)}
+                >
+                  Continue
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <CoastPieces>
+        <div className="start" role="group" aria-label="Start playing">
+          <button type="button" className="primary" onClick={() => onPick(standard, 'computer')}>
+            Play the computer
+          </button>
+          <button
+            type="button"
+            aria-expanded={withFriend}
+            aria-controls="friend"
+            onClick={() => setWithFriend((v) => !v)}
+          >
+            Play a friend
+          </button>
+          {learnHref && (
+            <a href={learnHref} onClick={linkTo?.(learnHref)} data-learn-offer="">
+              {LEARN_OFFER}
+            </a>
+          )}
+        </div>
+        <div
+          id="friend"
+          className="start friend"
+          role="group"
+          aria-label="Play a friend"
+          hidden={!withFriend}
+        >
+          <button type="button" onClick={() => onPick(standard, 'hot-seat')}>
+            On this screen
+          </button>
+          {onPlayOnline && (
+            <button type="button" onClick={() => onPlayOnline(standard)}>
+              Online, with a link
+            </button>
+          )}
+        </div>
+      </CoastPieces>
 
       {onJoinRoom && <JoinByCode onJoin={onJoinRoom} />}
 
       {learnHref && (
-        <p className="learn-offer">
-          <a href={learnHref} onClick={linkTo?.(learnHref)} data-learn-offer="">
-            {LEARN_OFFER}
+        <p className="puzzle-offer">
+          Know the basics?{' '}
+          <a href={PUZZLES_PATH} onClick={linkTo?.(PUZZLES_PATH)}>
+            Try the checkmate puzzles
           </a>
         </p>
       )}
